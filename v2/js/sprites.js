@@ -558,7 +558,64 @@ ANIMS.goblin.ratk = { f: [[0.12, gk({ sit: true, lean: 0, ft: 82, fs: 8, bt: 70,
     pound: { f: [[0.3, gk({ lean: -14, head: -14, fu: 170, ff: 200, bu: 160, bf: 190, w: 210, wb: true })], [0, gk({ lean: -16, head: -16, fu: 176, ff: 206, bu: 166, bf: 196, w: 214, wb: true, dy: -1 })]] },
     slam: { f: [[0.06, gk({ lean: 34, fu: 80, ff: 70, bu: 70, bf: 60, w: 80, ft: 40, bt: -30, bs: -30, dy: 2 })], [0.4, gk({ lean: 38, fu: 30, ff: 10, bu: 25, bf: 5, w: 15, ft: 40, bt: -30, bs: -30, dy: 3 })], [0, gk({})]] } };
 }
-for (const n of ['barb', 'amaz', 'mage']) ANIMS[n] = ANIMS.knight;
+// 영웅마다 무기에 맞는 공격 동작
+{
+  const b = o => k({ w2: 80, ...o });
+  ANIMS.barb = { ...ANIMS.knight,
+    atk0: { f: [ // 오른손 도끼 내려찍기
+      [0.09, b({ lean: -6, fu: 160, ff: 195, w: 215, wb: true, bu: -20, bf: 30, w2: 80, ft: 18, bt: -22, bs: -16 })],
+      [0.07, b({ lean: 16, fu: 70, ff: 50, w: 45, bu: -30, bf: 20, w2: 70, ft: 30, fs: 0, bt: -26, bs: -24 })],
+      [0.16, b({ lean: 18, fu: 55, ff: 30, w: 25, bu: -30, bf: 20, w2: 70, ft: 30, fs: 0, bt: -26, bs: -24 })], [0, b({ lean: 10 })]] },
+    atk1: { f: [ // 왼손 도끼 내려찍기
+      [0.07, b({ lean: -4, fu: -30, ff: 10, w: 60, bu: 160, bf: 195, w2: 215, ft: 20, bt: -24, bs: -20 })],
+      [0.07, b({ lean: 18, fu: -30, ff: 10, w: 60, bu: 75, bf: 55, w2: 50, ft: 32, fs: 0, bt: -28, bs: -26 })],
+      [0.16, b({ lean: 18, fu: -20, ff: 20, w: 70, bu: 55, bf: 30, w2: 25, ft: 32, fs: 0, bt: -28, bs: -26 })], [0, b({ lean: 10 })]] },
+    atk2: { f: [ // 두 도끼 옆으로 휘두르기
+      [0.12, b({ lean: -8, fu: -45, ff: -20, w: -60, wb: true, bu: -55, bf: -30, w2: -70, ft: 22, bt: -20, bs: -20 })],
+      [0.06, b({ lean: 22, fu: 95, ff: 95, w: 95, bu: 85, bf: 85, w2: 88, ft: 38, fs: -8, bt: -30, bs: -30, dy: 2 })],
+      [0.2, b({ lean: 24, fu: 110, ff: 115, w: 120, bu: 100, bf: 105, w2: 110, ft: 40, fs: -10, bt: -32, bs: -32, dy: 2 })], [0, b({ lean: 12 })]] },
+    atk3: { f: [ // 뛰어올라 두 도끼로 내려찍기
+      [0.16, b({ lean: -10, head: -8, fu: 170, ff: 200, w: 222, wb: true, bu: 165, bf: 196, w2: 218, ft: 40, fs: -40, bt: -10, bs: -60, dy: -8 })],
+      [0.07, b({ lean: 26, fu: 60, ff: 30, w: 20, bu: 55, bf: 25, w2: 15, ft: 45, fs: -10, bt: -35, bs: -40, dy: 3 })],
+      [0.27, b({ lean: 28, fu: 50, ff: 20, w: 10, bu: 45, bf: 15, w2: 5, ft: 45, fs: -10, bt: -35, bs: -40, dy: 3 })], [0, b({ lean: 12 })]] },
+  };
+  ANIMS.amaz = { ...ANIMS.knight,
+    atk0: { f: [ // 짧게 찌르기
+      [0.09, k({ lean: -4, fu: -20, ff: 70, w: 90, bu: 30, bf: 85, ft: 15, bt: -15 })],
+      [0.07, k({ lean: 14, fu: 72, ff: 90, w: 92, bu: 60, bf: 88, ft: 32, fs: 0, bt: -26, bs: -24 })],
+      [0.16, k({ lean: 14, fu: 72, ff: 90, w: 92, bu: 60, bf: 88, ft: 32, fs: 0, bt: -26, bs: -24 })], [0, k({ lean: 8, fu: 20, ff: 70, w: 95 })]] },
+    atk1: { f: [ // 한 번 더 찌르기(조금 높게)
+      [0.07, k({ lean: -2, fu: -10, ff: 60, w: 100, bu: 30, bf: 85, ft: 18, bt: -18 })],
+      [0.07, k({ lean: 16, fu: 80, ff: 100, w: 102, bu: 66, bf: 96, ft: 34, fs: 0, bt: -28, bs: -26 })],
+      [0.16, k({ lean: 16, fu: 80, ff: 100, w: 102, bu: 66, bf: 96, ft: 34, fs: 0, bt: -28, bs: -26 })], [0, k({ lean: 8, fu: 20, ff: 70, w: 95 })]] },
+    atk2: { f: [ // 아래에서 위로 쳐올리기
+      [0.12, k({ lean: 10, fu: 20, ff: 30, w: 30, bu: 10, bf: 40, ft: 28, bt: -24, bs: -24, dy: 2 })],
+      [0.06, k({ lean: 0, fu: 110, ff: 140, w: 150, bu: 90, bf: 130, ft: 26, bt: -22, bs: -22 })],
+      [0.2, k({ lean: -6, fu: 130, ff: 160, w: 170, bu: 110, bf: 150, ft: 24, bt: -20, bs: -20 })], [0, k({ lean: 4, fu: 30, ff: 70, w: 100 })]] },
+    atk3: { f: [ // 크게 돌진 찌르기
+      [0.16, k({ lean: -8, fu: -45, ff: 50, w: 88, bu: 35, bf: 80, ft: 30, fs: -30, bt: -30, bs: -40, dy: 2, cape: -10 })],
+      [0.07, k({ lean: 30, head: -6, fu: 86, ff: 88, w: 90, bu: 72, bf: 86, ft: 58, fs: -5, bt: -42, bs: -40, dy: 3, cape: -80 })],
+      [0.27, k({ lean: 30, head: -6, fu: 86, ff: 88, w: 90, bu: 72, bf: 86, ft: 58, fs: -5, bt: -42, bs: -40, dy: 3, cape: -70 })], [0, k({ lean: 10, fu: 30, ff: 70, w: 95 })]] },
+  };
+  ANIMS.mage = { ...ANIMS.knight,
+    atk0: { f: [ // 지팡이로 콩
+      [0.09, k({ lean: -6, fu: 140, ff: 170, w: 190, wb: true, bu: -20, bf: 10 })],
+      [0.07, k({ lean: 12, fu: 80, ff: 85, w: 95, bu: -30, bf: 0, ft: 24, bt: -22, bs: -20 })],
+      [0.16, k({ lean: 14, fu: 60, ff: 55, w: 60, bu: -30, bf: 0, ft: 24, bt: -22, bs: -20 })], [0, k({ lean: 8 })]] },
+    atk1: { f: [ // 구슬로 찌르기
+      [0.07, k({ lean: -4, fu: 0, ff: 40, w: 80, bu: 20, bf: 50 })],
+      [0.07, k({ lean: 14, fu: 85, ff: 90, w: 90, bu: 40, bf: 70, ft: 28, bt: -24, bs: -22 })],
+      [0.16, k({ lean: 14, fu: 85, ff: 90, w: 90, bu: 40, bf: 70, ft: 28, bt: -24, bs: -22 })], [0, k({ lean: 8 })]] },
+    atk2: { f: [ // 위로 휘두르기
+      [0.12, k({ lean: 8, fu: 20, ff: 10, w: 20, bu: -10, bf: 20, dy: 1 })],
+      [0.06, k({ lean: -4, fu: 140, ff: 160, w: 170, bu: -30, bf: 0 })],
+      [0.2, k({ lean: -6, fu: 150, ff: 170, w: 182, bu: -30, bf: 0 })], [0, k({ lean: 4 })]] },
+    atk3: { f: [ // 높이 들었다가 별 쏘기
+      [0.16, k({ lean: -10, head: -12, fu: 172, ff: 180, w: 182, bu: -40, bf: -10, cape: -40, dy: -1 })],
+      [0.07, k({ lean: 12, fu: 92, ff: 92, w: 92, bu: -40, bf: -10, ft: 30, bt: -26, bs: -24, cape: -60 })],
+      [0.27, k({ lean: 12, fu: 92, ff: 92, w: 92, bu: -40, bf: -10, ft: 30, bt: -26, bs: -24, cape: -50 })], [0, k({ lean: 6 })]] },
+  };
+}
 ANIMS.orc = ANIMS.orcBig = ANIMS.general = ANIMS.hum;
 ANIMS.thief = ANIMS.goblin;
 

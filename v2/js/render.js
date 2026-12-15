@@ -103,6 +103,10 @@ export class Effects {
     } else if (ev.k === 'mount') {
       P.push(at({ t: 'txt', s: '올라탔다!', c: '#a8ffb0', vz: 30, z: 90 / PX, life: 0.8, max: 0.8 }));
       for (let i = 0; i < 6; i++) P.push(at({ t: 'puff', vx: (R() - 0.5) * 60, vz: R() * 20, life: 0.35, max: 0.35, r: 2 + R() * 2 }));
+    } else if (ev.k === 'pincer') {
+      P.push(at({ t: 'txt', s: '협공!', c: '#ff9a3a', vz: 40, z: 95 / PX, life: 0.8, max: 0.8 }));
+      for (let i = 0; i < 10; i++) P.push(at({ t: 'spark', vx: (R() - 0.5) * 300, vz: R() * 200, z: 40 / PX, life: 0.4, max: 0.4, c: '#ff9a3a' }));
+      this.shake = Math.max(this.shake, 4);
     } else if (ev.k === 'ko') {
       P.push(at({ t: 'txt', s: '곧 다시 일어날게!', c: '#ffffff', vz: 15, z: 60 / PX, life: 1.4, max: 1.4 }));
     } else if (ev.k === 'mhit') {
@@ -118,6 +122,8 @@ export class Effects {
         for (let i = 0; i < 8; i++) P.push(at({ t: 'rock', vx: (R() - 0.5) * 160, vz: 100 + R() * 160, life: 0.6, max: 0.6 }));
       } else if (ch === 2) {
         for (let i = 0; i < 14; i++) { const a = R() * 6.28; P.push(at({ t: 'flame', vx: Math.cos(a) * 90, vz: 40 + Math.sin(a) * 90, z: 30 / PX, life: 0.5, max: 0.5, r: 2 + R() * 3 })); }
+      } else if (ev.small) {
+        for (let i = 0; i < 10; i++) P.push(at({ t: 'spark', vx: (R() - 0.5) * 240, vz: R() * 180, z: 45 / PX, life: 0.35, max: 0.35, c: R() < 0.5 ? '#ffe14a' : '#ffffff' }));
       } else {
         P.push(at({ t: 'meteor', life: 0.7, max: 0.7, sx: (R() - 0.5) * 30 }));
       }
@@ -291,6 +297,16 @@ function drawMountEnt(m, r, x, y, now, opt) {
 }
 
 function drawShot(e, x, y, now) {
+  if (e.type === 'star') {
+    for (let i = 1; i < 6; i++) disc(g, x - e.face * i * 5, y + (i % 2), Math.max(1, 4 - Math.floor(i / 2)), i < 3 ? '#fff8c0' : '#a8a0ff');
+    const r = 6 + (Math.floor(now * 16) % 2);
+    g.fillStyle = OUT; g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5 + now * 8, rr = i % 2 ? r * 0.45 : r + 1; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    g.fill(); g.fillStyle = '#ffe14a'; g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5 + now * 8, rr = i % 2 ? r * 0.4 - 0.5 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    g.fill(); g.fillStyle = '#ffffff'; g.fillRect(x - 1, y - 1, 2, 2);
+    return;
+  }
   if (e.type === 'shock') {
     for (let i = 0; i < 3; i++) {
       const xx = x - e.face * i * 7, hh = 8 + ((Math.floor(now * 20) + i) % 3) * 3;

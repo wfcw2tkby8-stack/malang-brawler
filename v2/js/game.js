@@ -94,8 +94,8 @@ export class Game {
     Object.assign(it, { z: 30, vz: 300, vx: rand(-70, 70) });
     this.ents.push(it);
   }
-  shoot(type, owner, x, y, z, vx, dmg) {
-    const s = Object.assign(this.base('x', type, x, y), { z, vx, dmg, life: type === 'shock' ? 1.3 : 2.2, face: Math.sign(vx) || 1, owner: owner.id });
+  shoot(type, owner, x, y, z, vx, dmg, pl = false) {
+    const s = Object.assign(this.base('x', type, x, y), { z, vx, dmg, pl, life: type === 'shock' ? 1.3 : type === 'star' ? 0.75 : 2.2, face: Math.sign(vx) || 1, owner: owner.id });
     this.ents.push(s);
   }
 
@@ -269,8 +269,12 @@ export class Game {
       case 'matk': this.mountAttack(p, mount, dt); return;
       case 'atk': {
         const a = ATK[p.combo], T = a.T * h.atk;
-        p.vx = p.t < a.h[1] * h.atk ? p.face * 40 : p.vx * 0.7; p.vy = 0;
-        if (p.t > a.h[0] * h.atk && p.t < a.h[1] * h.atk) this.meleeHit(p, a.reach * h.reach, Math.round(a.dmg * h.dmg), a.knock, 'front');
+        const fin = p.combo === 3, h0 = a.h[0] * h.atk, h1 = a.h[1] * h.atk, rig = h.rig;
+        p.vx = p.t < h1 ? p.face * (fin && rig === 'amaz' && p.t > h0 * 0.8 ? 330 : 40) : p.vx * 0.7; p.vy = 0;
+        if (fin && rig === 'barb' && p.t - dt < h0 && p.t >= h0) { this.fx.push({ k: 'thud', x: p.x + p.face * 40, y: p.y }); this.fx.push({ k: 'stomp' }); }
+        if (fin && rig === 'mage') {
+          if (p.t - dt < h0 && p.t >= h0) { this.shoot('star', p, p.x + p.face * 50, p.y, 45, p.face * 460, 14, true); this.fx.push({ k: 'fire', small: 1 }); }
+        } else if (p.t > h0 && p.t < h1) this.meleeHit(p, a.reach * h.reach, Math.round(a.dmg * h.dmg), a.knock, fin && rig === 'barb' ? 'both' : 'front');
         if ((press & BTN.A) && p.t > T * 0.35) p.queued = true;
         if (both && p.t < 0.12) { this.startSpin(p); return; }
         if (p.t >= T) {
@@ -466,6 +470,15 @@ export class Game {
       if (tg.got >= 3) { tg.st = 'flee'; tg.t = 0; }
       return true;
     }
+    // 협공: 다른 영웅이 반대쪽에서 1.2초 안에 때리면 1.6배
+    if (tg.k === 'e' && src && src.k === 'p') {
+      const pin = tg.pin;
+      if (pin && pin.slot !== src.slot && pin.dir === -dir && this.time - pin.t < 1.2) {
+        dmg = Math.round(dmg * 1.6);
+        this.fx.push({ k: 'pincer', x: tg.x, y: tg.y });
+      }
+      tg.pin = { slot: src.slot, dir, t: this.time };
+    }
     this.release(tg);
     this.damage(tg, dmg, src);
     if (tg.ride) { this.dismount(tg); knock = true; }
@@ -652,6 +665,15 @@ export class Game {
   updateShot(s, dt) {
     s.life -= dt;
     if (s.life <= 0 || s.x < this.cam - 100 || s.x > this.cam + W + 100) { s.gone = true; return; }
+    if (s.pl) { // 영웅이 쏜 별
+      for (const e of this.ents) {
+        if (e.k !== 'e' || s.hits.has(e.id)) continue;
+        if (Math.abs(e.z + 30 - s.z) < 55 && Math.abs(e.x - s.x) < 20 + e.d.w / 2 && Math.abs(e.y - s.y) < (e.d.boss ? 34 : 26)) {
+          if (this.hurt(e, s.dmg, s.face, true, this.byId(s.owner))) { s.gone = true; this.fx.push({ k: 'mhit', ch: 3, x: e.x, y: e.y, small: 1 }); return; }
+        }
+      }
+      return;
+    }
     for (const p of this.ents) {
       if (p.k !== 'p' || s.hits.has(p.id)) continue;
       const hitZ = s.type === 'shock' ? p.z < 14 : Math.abs(p.z + 30 - s.z) < 50;

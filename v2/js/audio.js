@@ -51,8 +51,9 @@ export function sfx(ev) {
     case 'boomsmall': noise(0.25, 0.25, 900); break;
     case 'roar': tone(110, 0.6, 'sawtooth', 0.15, -50); noise(0.4, 0.15, 400); break;
     case 'stomp': case 'thud': noise(0.35, 0.4, 250); tone(70, 0.3, 'square', 0.12, -30); break;
-    case 'fire': noise(0.55, 0.25, 1400); tone(200, 0.5, 'sawtooth', 0.05, -100); break;
+    case 'fire': if (ev.small) { tone(900, 0.18, 'triangle', 0.1, 700); break; } noise(0.55, 0.25, 1400); tone(200, 0.5, 'sawtooth', 0.05, -100); break;
     case 'charge': tone(150, 0.45, 'sawtooth', 0.1, 250); noise(0.3, 0.15, 600); break;
+    case 'pincer': [700, 1050].forEach((f, i) => tone(f, 0.1, 'square', 0.1, 0, i * 0.06)); break;
     case 'grab': tone(300, 0.08, 'square', 0.1, 100); break;
     case 'mount': tone(700, 0.08, 'square', 0.1); tone(900, 0.1, 'square', 0.1, 0, 0.08); break;
     case 'ko': [500, 400, 300].forEach((f, i) => tone(f, 0.15, 'triangle', 0.12, 0, i * 0.12)); break;

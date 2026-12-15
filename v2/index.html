@@ -72,6 +72,14 @@
   #clear-panel { position: fixed; left: 50%; top: 62%; transform: translate(-50%, -50%); display: none; flex-direction: column; align-items: center; gap: 8px; z-index: 9; }
   #clear-panel.on { display: flex; }
   #rotate { position: fixed; inset: 0; z-index: 50; background: #2b2140; color: #fff; font-size: 32px; display: none; align-items: center; justify-content: center; text-align: center; }
+  /* 휴대폰(가로 화면이 낮을 때): 조작 버튼을 작게, 반투명하게 */
+  @media (max-height: 500px) {
+    #btns { transform: scale(.62); transform-origin: right bottom; bottom: 8px; }
+    #stick-base { transform: scale(.7); }
+    #stick-base:not(.on) { bottom: 0; left: 110px; }
+    .tb { opacity: .55; }
+    #topbar { bottom: 2px; } #topbar button { width: 34px; height: 34px; font-size: 16px; }
+  }
 </style>
 </head>
 <body>
