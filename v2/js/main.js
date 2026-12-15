@@ -1,9 +1,9 @@
 // 화면 전환, 방 만들기/참가(4인 접속), 게임 루프
-import { W, H, STEP, HEROES, SLOT_COLORS, SLOT_NAMES } from './data.js';
+import { W, H, STEP, HEROES, SLOT_COLORS, STAGES, BAR_NAMES } from './data.js';
 import { Game } from './game.js';
-import { unpack, lerpView, drawScene, drawPortrait, Effects, FONT } from './render.js';
+import { unpack, lerpView, drawScene, drawPortrait, drawTitle, Effects, FONT } from './render.js';
 import { initInput, bits, takePresses } from './input.js';
-import { unlockAudio, sfx, startMusic, toggleMusic } from './audio.js';
+import { unlockAudio, sfx, startMusic, toggleMusic, setTrack } from './audio.js';
 
 const PREFIX = 'malang-yongsa-v2-';
 const $ = id => document.getElementById(id);
@@ -56,9 +56,10 @@ function buildChars() {
     const card = document.createElement('button');
     card.className = 'card'; card.dataset.ch = i;
     const c = document.createElement('canvas'); c.width = 70; c.height = 80;
-    drawPortrait(c, mySlot);
+    drawPortrait(c, mySlot, i);
     card.append(c);
-    card.insertAdjacentHTML('beforeend', `<b>${h.name}</b><small>${h.desc}<br>${SLOT_NAMES[mySlot]}</small><i class="taken"></i>`);
+    const bars = h.bars.map((n, k) => `<div class="bar"><span>${BAR_NAMES[k]}</span>${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5 - n)}</div>`).join('');
+    card.insertAdjacentHTML('beforeend', `<b>${h.name}</b><em>${h.title}</em><small>${h.desc}</small><div class="bars">${bars}</div><i class="taken"></i>`);
     card.onclick = () => pick(i);
     box.append(card);
   });
@@ -74,7 +75,8 @@ function renderLobby() {
   });
   for (const card of document.querySelectorAll('.card')) {
     card.classList.toggle('mine', lobby.slots[mySlot] && lobby.slots[mySlot].ch === +card.dataset.ch);
-    card.querySelector('.taken').textContent = '';
+    const who = lobby.slots.map((x, i) => (x.on && x.ch === +card.dataset.ch ? i : -1)).filter(i => i >= 0);
+    card.querySelector('.taken').innerHTML = who.map(i => `<u style="background:${SLOT_COLORS[i]}">${i + 1}P</u>`).join('');
   }
   const iAmHost = mode !== 'client';
   $('btn-start').style.display = iAmHost ? '' : 'none';
@@ -154,7 +156,7 @@ function hostStart() {
 }
 function restart() {
   game.slots = lobby.slots.map(s => (s.on ? s.ch : null));
-  game.reset();
+  game.reset(); setTrack(0);
   $('clear-panel').classList.remove('on');
 }
 
@@ -209,6 +211,11 @@ let last = performance.now(), acc = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (screen === 'title') { drawTitle($('title-cv'), now / 1000); return; }
+  if (screen === 'lobby') {
+    for (const c of document.querySelectorAll('.card canvas')) { const ch = +c.parentNode.dataset.ch; drawPortrait(c, mySlot, ch, now / 1000, c.parentNode.classList.contains('mine') ? 'magic' : 'idle'); }
+    return;
+  }
   if (screen !== 'game') return;
   let v;
   if (mode === 'client') {
@@ -236,7 +243,8 @@ function frame(now) {
   }
   fxs.update(dt);
   drawScene(ctx, v, fxs, { now: now / 1000, mySlot, code: mode === 'host' ? roomCode : '' });
-  $('clear-panel').classList.toggle('on', v.ph === 'clear');
+  $('clear-panel').classList.toggle('on', v.ph === 'ending' && v.pt > 12 && mode !== 'client');
+  setTrack(v.ph === 'ending' ? 'end' : v.b ? 'boss' : STAGES[v.sg || 0].music);
 }
 function broadcastSnap() {
   const s = game.snapshot();

@@ -6,8 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="용사단 시범판">
-<title>용사단 시범판</title>
+<meta name="apple-mobile-web-app-title" content="용사단">
+<title>용사단: 어둠의 대장군</title>
 <style>
   @font-face { font-family: Galmuri11; src: url(fonts/Galmuri11.woff2) format("woff2"); font-weight: normal; }
   @font-face { font-family: Galmuri11; src: url(fonts/Galmuri11-Bold.woff2) format("woff2"); font-weight: bold; }
@@ -19,7 +19,8 @@
   .scr { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
     gap: 14px; padding: 20px; overflow-y: auto; touch-action: pan-y;
     background: linear-gradient(#25183a 0%, #6c3560 55%, #e5845c 100%); z-index: 5; }
-  .scr.on { display: flex; }
+  .scr.on { display: flex; justify-content: flex-start; }
+  .scr > :first-child { margin-top: auto; } .scr > :last-child { margin-bottom: auto; }
   h1 { font-size: clamp(44px, 8vw, 80px); margin: 0; color: #ffe596; text-shadow: 4px 4px 0 #120d16, -2px -2px 0 #120d16; letter-spacing: 4px; }
   h2 { font-size: clamp(20px, 3.5vw, 30px); margin: 0 0 10px; color: #f4ad6a; text-shadow: 2px 2px 0 #120d16; }
   .big { font-family: inherit; font-size: 28px; padding: 16px 40px; border: 4px solid #120d16; border-radius: 4px; background: #e8dcc8;
@@ -39,13 +40,19 @@
   .slot.on { background: rgba(18,13,22,.75); border-style: solid; opacity: 1; }
   .slot span { color: #fff; border-radius: 8px; padding: 0 8px; margin-right: 6px; }
   #chars { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
-  .card { position: relative; font-family: inherit; width: 190px; background: #2c2238; border: 4px solid #120d16; border-radius: 4px; padding: 8px;
+  .card { position: relative; font-family: inherit; width: 170px; background: #2c2238; border: 4px solid #120d16; border-radius: 4px; padding: 8px;
     display: flex; flex-direction: column; align-items: center; cursor: pointer; box-shadow: 0 5px 0 #120d16; color: #f0e6d8; }
-  .card canvas { width: 140px; height: 160px; image-rendering: pixelated; }
-  .card b { font-size: 26px; } .card small { font-size: 14px; opacity: .75; text-align: center; min-height: 34px; }
+  .card canvas { width: 105px; height: 120px; image-rendering: pixelated; }
+  .card b { font-size: 26px; } .card em { font-style: normal; font-size: 14px; color: #f4ad6a; }
+  .card small { font-size: 13px; opacity: .75; text-align: center; min-height: 18px; margin: 2px 0 4px; }
+  .bars { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+  .bar { display: flex; align-items: center; gap: 2px; } .bar span { width: 40px; opacity: .8; }
+  .bar i { display: inline-block; width: 14px; height: 9px; background: #3a2f44; border: 1px solid #120d16; } .bar i.on { background: #ffd84a; }
+  #title-cv { width: min(400px, 60vw); image-rendering: pixelated; aspect-ratio: 300 / 104; }
+  .taken u { text-decoration: none; color: #fff; border-radius: 6px; padding: 0 5px; margin-left: 3px; font-size: 15px; }
   .card.mine { background: #5a3a6a; outline: 4px solid #ffd84a; transform: translateY(-6px); }
   .card.used { opacity: .4; }
-  .taken { position: absolute; top: 6px; right: 8px; color: #fff; font-style: normal; border-radius: 8px; padding: 0 8px; font-size: 18px; }
+  .taken { position: absolute; top: 6px; right: 6px; font-style: normal; }
   #topbar { position: fixed; bottom: max(6px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: none; gap: 8px; z-index: 8; opacity: .8; }
   #topbar button { font-size: 22px; width: 46px; height: 46px; border-radius: 14px; border: 3px solid #3b2a2a; background: rgba(255,255,255,.85); }
   /* 터치 조작 */
@@ -72,7 +79,8 @@
 
 <section id="scr-title" class="scr on">
   <h1>용사단</h1>
-  <h2>시범판 · 새 그림체와 새 동작</h2>
+  <h2>어둠의 대장군</h2>
+  <canvas id="title-cv" width="300" height="104"></canvas>
   <button id="btn-host" class="big main">🏠 방 만들기 (방장)</button>
   <button id="btn-join" class="big">🎮 참가하기</button>
   <button id="btn-solo" class="big">🐣 혼자 연습</button>

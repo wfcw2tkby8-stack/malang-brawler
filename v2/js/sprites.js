@@ -18,6 +18,52 @@ export const PAL = {
     metal: ['#dde4ea', '#9aa4b0', '#59616d'], eye: '#ffe347', white: '#f4f2e2',
   },
 };
+const SKIN = ['#ffd2a8', '#e09a6a', '#9a5a3a'];
+Object.assign(PAL, {
+  barb: {
+    skin: SKIN, fur: ['#e8d4ac', '#b09468', '#6e5638'], leather: ['#b07240', '#7a4a26', '#4a2a14'],
+    iron: ['#eef3f8', '#a9b5c4', '#5f6b7e'], horn: ['#fff4dc', '#d8c8a0', '#8a7a5a'], beard: ['#f0904a', '#c05a26', '#743414'],
+    wood: ['#c99258', '#8d5d31', '#583819'], gold: ['#ffe596', '#e3b23f', '#94681c'], cape: ['#ff7a66', '#cf3a2e', '#82201b'], eye: '#ffffff',
+  },
+  amaz: {
+    skin: SKIN, hair: ['#ff9a5a', '#e0582a', '#8e2c16'], bronze: ['#ffe6a8', '#d6a044', '#80561e'], leather: ['#b07240', '#7a4a26', '#4a2a14'],
+    wood: ['#d8a468', '#9a6a3a', '#5e3c1c'], blade: ['#ffffff', '#d6e0ec', '#8ea0b6'], cape: ['#ff7a66', '#cf3a2e', '#82201b'], eye: '#ffffff',
+  },
+  mage: {
+    skin: SKIN, hair: ['#f4f0ff', '#c4bce0', '#7e74a6'], hat: ['#8f74e0', '#5a3ea8', '#2e1e62'], leather: ['#9a6a40', '#6a4426', '#3e2614'],
+    wood: ['#c99258', '#8d5d31', '#583819'], gold: ['#ffe596', '#e3b23f', '#94681c'], orb: ['#e4f8ff', '#6fd0ff', '#2a6ab8'],
+    cape: ['#ff7a66', '#cf3a2e', '#82201b'], eye: '#ffffff', blush: '#ff9a8a',
+  },
+  orc: {
+    skin: ['#a8c482', '#6e9050', '#3e5c2e'], iron: ['#ccd4dc', '#8c94a0', '#4e5662'], leather: ['#a06a40', '#704422', '#422612'],
+    cloth: ['#e0705e', '#a83c30', '#621e18'], wood: ['#c99258', '#8d5d31', '#583819'], eye: '#ff5a3a', white: '#f4f2e2',
+  },
+  orcR: {
+    skin: ['#d0a070', '#9a6440', '#5e3622'], iron: ['#ffe596', '#c89a3a', '#7a5418'], leather: ['#7a4a6a', '#54304a', '#30182a'],
+    cloth: ['#b070e0', '#6a2aa0', '#3a1260'], wood: ['#8a6a5a', '#5a4038', '#36241e'], eye: '#ffef5a', white: '#f4f2e2',
+  },
+  goblinR: {
+    skin: ['#ffa47a', '#dc5c3c', '#8c2e1e'], leather: ['#5a4a5a', '#3a2e3a', '#1e161e'],
+    cloth: ['#d0c0a0', '#988868', '#605440'], wood: ['#a07050', '#6a4630', '#40281a'],
+    metal: ['#dde4ea', '#9aa4b0', '#59616d'], eye: '#ffe347', white: '#f4f2e2',
+  },
+  thief: {
+    skin: ['#e0e880', '#a8b444', '#687a2a'], leather: ['#8a76a0', '#5c4a76', '#34284c'],
+    cloth: ['#f0e0b0', '#c0a674', '#7e6a44'], wood: ['#c99258', '#8d5d31', '#583819'],
+    metal: ['#dde4ea', '#9aa4b0', '#59616d'], eye: '#ffffff', white: '#f4f2e2',
+  },
+  troll: {
+    skin: ['#b4c4d4', '#768aa0', '#424e68'], leather: ['#8a6a4a', '#5e4430', '#38281a'],
+    cloth: ['#a89878', '#786a52', '#4a4032'], wood: ['#9a7048', '#664828', '#3c2a16'],
+    metal: ['#dde4ea', '#9aa4b0', '#59616d'], eye: '#ffe347', white: '#f4f2e2',
+  },
+  general: {
+    steel: ['#8c8ca8', '#4c4c66', '#262640'], mail: ['#6a6a80', '#4a4a5c', '#2a2a3a'],
+    leather: ['#6a3a3a', '#4a2424', '#2a1414'], pants: ['#3e3450', '#2a2238', '#181422'],
+    gold: ['#ff9a7a', '#d8403a', '#7a1a1a'], blade: ['#ffffff', '#c8bce8', '#7a6aa8'],
+    cape: ['#b874e8', '#7030a8', '#3a1262'], eye: '#ff4a3a', horn: ['#f4ead8', '#c8b894', '#7a6a4a'],
+  },
+});
 export const CAPES = [
   ['#ff7a66', '#cf3a2e', '#82201b'], ['#86b6ff', '#3f72d8', '#213f86'],
   ['#93e597', '#3fae55', '#1f6a36'], ['#ffe680', '#dba52a', '#8a6414'],
@@ -93,6 +139,165 @@ const GOBLIN = {
     { c: 'metal', s: [['e', 7.5, 7.5, 2.5, 2.5]] },
   ], det: [[1, 7, 13, 1, 'wood.2'], [7, 1, 1, 13, 'wood.2']] },
 };
+
+const axe = (big) => ({ w: big ? 17 : 14, h: big ? 38 : 33, px: 4, py: 4, layers: [
+  { c: 'wood', s: [['r', 3, 0, 3, big ? 37 : 32]] },
+  { c: 'iron', s: big ? [['p', [5, 20, 13, 15, 16, 24, 14, 34, 5, 30]], ['p', [3, 23, 0, 26, 3, 29]]] : [['p', [5, 18, 11, 14, 13, 22, 11, 30, 5, 27]], ['p', [3, 21, 0, 23, 3, 26]]] },
+], det: big ? [[6, 21, 1, 8, 'iron.0'], [3, 2, 3, 1, 'leather.1'], [3, 5, 3, 1, 'leather.1']] : [[6, 19, 1, 7, 'iron.0'], [3, 2, 3, 1, 'leather.1'], [3, 5, 3, 1, 'leather.1']] });
+
+const BARB = {
+  head: { w: 17, h: 19, px: 6, py: 18, layers: [
+    { c: 'horn', s: [['p', [1, 8, 0, 1, 2, 0, 5, 6]], ['p', [12, 6, 15, 0, 16, 1, 15, 8]]] },
+    { c: 'skin', s: [['e', 8.5, 12, 5.5, 5.5]] },
+    { c: 'iron', s: [['e', 8.5, 8, 6.5, 4.5], ['r', 2, 8, 13, 2]] },
+    { c: 'beard', s: [['p', [6, 13, 15, 12, 15, 16, 11, 19, 7, 17]], ['p', [2, 10, 5, 10, 5, 15, 3, 14]]] },
+  ], det: [[11, 11, 2, 1, 'eye'], [12, 11, 1, 1, OUT], [10, 10, 4, 1, 'beard.2'], [5, 6, 1, 1, 'iron.0'], [9, 5, 1, 1, 'iron.0'], [12, 15, 2, 1, 'beard.2']] },
+  torso: { w: 18, h: 21, px: 7, py: 20, layers: [
+    { c: 'fur', s: [['p', [3, 16, 13, 16, 15, 21, 1, 21]]] },
+    { c: 'skin', s: [['p', [3, 3, 12, 2, 16, 6, 16, 12, 13, 16, 4, 16, 2, 9]]] },
+    { c: 'fur', s: [['p', [3, 2, 7, 2, 15, 12, 13, 15]]] },
+    { c: 'leather', s: [['r', 3, 14, 11, 3]] },
+    { c: 'cape', s: [['p', [6, 16, 12, 16, 11, 21, 7, 21]]] },
+  ], det: [[8, 15, 2, 1, 'gold.0'], [5, 11, 4, 1, 'skin.2'], [4, 8, 1, 3, 'skin.2'], [5, 4, 1, 1, 'fur.2'], [9, 7, 1, 1, 'fur.2'], [12, 11, 1, 1, 'fur.2']] },
+  ua: { w: 10, h: 12, px: 4, py: 2, layers: [
+    { c: 'skin', s: [['r', 2, 3, 6, 8]] },
+    { c: 'fur', s: [['e', 5, 3, 4.5, 3.5]] },
+  ], det: [[2, 9, 6, 1, 'leather.1']] },
+  fa: { w: 9, h: 11, px: 4, py: 1, layers: [
+    { c: 'skin', s: [['r', 2, 0, 6, 6], ['e', 4.5, 8, 3.2, 2.8]] },
+    { c: 'leather', s: [['r', 2, 2, 6, 3]] },
+  ], det: [[2, 3, 6, 1, 'gold.1']] },
+  th: { w: 10, h: 13, px: 4, py: 1, layers: [{ c: 'fur', s: [['p', [1, 0, 9, 0, 8, 11, 2, 11]]] }], det: [[3, 4, 1, 1, 'fur.2'], [6, 8, 1, 1, 'fur.2']] },
+  sh: { w: 12, h: 15, px: 4, py: 1, layers: [
+    { c: 'fur', s: [['r', 1, 0, 7, 7]] },
+    { c: 'leather', s: [['p', [1, 7, 7, 7, 11, 11, 11, 14, 1, 14]]] },
+  ], det: [[1, 3, 7, 1, 'leather.1'], [1, 13, 11, 1, 'leather.2']] },
+  wpn: axe(false),
+};
+
+const AMAZ = {
+  head: { w: 15, h: 17, px: 6, py: 16, layers: [
+    { c: 'skin', s: [['e', 8, 10, 5.5, 6]] },
+    { c: 'hair', s: [['p', [1, 9, 2, 3, 6, 1, 11, 1, 14, 4, 14, 6, 10, 5, 6, 6, 5, 13, 2, 14]]] },
+    { c: 'bronze', s: [['r', 3, 5, 11, 1]] },
+  ], det: [[10, 8, 2, 2, 'eye'], [11, 8, 1, 2, OUT], [12, 13, 2, 1, 'skin.2'], [8, 4, 2, 1, 'bronze.0']] },
+  cape: { w: 10, h: 24, px: 4, py: 1, layers: [
+    { c: 'hair', s: [['p', [2, 0, 7, 0, 9, 9, 7, 17, 5, 23, 3, 16, 1, 8]]] },
+  ], det: [[2, 1, 6, 2, 'cape.1'], [5, 6, 1, 10, 'hair.2']] },
+  torso: { w: 17, h: 21, px: 7, py: 20, layers: [
+    { c: 'cape', s: [['p', [3, 15, 13, 15, 15, 21, 1, 21]]] },
+    { c: 'skin', s: [['p', [4, 4, 11, 3, 14, 7, 13, 15, 4, 15, 3, 9]]] },
+    { c: 'bronze', s: [['p', [3, 3, 12, 2, 15, 6, 14, 10, 4, 10, 2, 7]]] },
+    { c: 'leather', s: [['r', 3, 14, 11, 2]] },
+  ], det: [[5, 17, 1, 4, 'cape.2'], [9, 17, 1, 4, 'cape.2'], [12, 17, 1, 4, 'cape.2'], [9, 5, 1, 3, 'bronze.2'], [7, 12, 3, 1, 'skin.2']] },
+  ua: { w: 8, h: 11, px: 4, py: 2, layers: [
+    { c: 'skin', s: [['r', 2, 2, 4, 8]] },
+    { c: 'bronze', s: [['e', 4, 3, 3.5, 3]] },
+  ] },
+  fa: { w: 8, h: 11, px: 4, py: 1, layers: [
+    { c: 'skin', s: [['r', 2, 0, 4, 6], ['e', 4, 8, 2.6, 2.6]] },
+    { c: 'bronze', s: [['r', 2, 2, 4, 3]] },
+  ] },
+  th: { w: 9, h: 13, px: 4, py: 1, layers: [
+    { c: 'skin', s: [['p', [1, 0, 8, 0, 7, 11, 2, 11]]] },
+    { c: 'bronze', s: [['e', 4.5, 11, 2.5, 2]] },
+  ] },
+  sh: { w: 11, h: 14, px: 4, py: 1, layers: [
+    { c: 'skin', s: [['r', 2, 0, 4, 9]] },
+    { c: 'bronze', s: [['r', 2, 1, 4, 6]] },
+    { c: 'leather', s: [['p', [1, 8, 7, 8, 10, 11, 10, 13, 1, 13]]] },
+  ] },
+  wpn: { w: 7, h: 72, px: 3, py: 28, layers: [
+    { c: 'wood', s: [['r', 2, 0, 3, 61]] },
+    { c: 'blade', s: [['p', [3.5, 57, 6.5, 62, 6, 67, 3.5, 72, 1, 67, 0.5, 62]]] },
+    { c: 'bronze', s: [['r', 1, 0, 5, 3], ['r', 1, 56, 5, 2]] },
+  ], det: [[3, 61, 1, 9, 'blade.2'], [2, 26, 3, 1, 'leather.1'], [2, 30, 3, 1, 'leather.1']] },
+};
+
+const MAGE = {
+  head: { w: 18, h: 25, px: 7, py: 24, layers: [
+    { c: 'hair', s: [['p', [2, 14, 7, 14, 6, 21, 3, 21]]] },
+    { c: 'skin', s: [['e', 9, 17, 5, 5.5]] },
+    { c: 'hat', s: [['p', [3, 13, 15, 13, 12, 7, 6, 0, 2, 2, 5, 6]], ['r', 0, 12, 18, 2]] },
+    { c: 'hair', s: [['p', [6, 14, 13, 14, 13, 16, 9, 16, 7, 18]]] },
+  ], det: [[11, 16, 1, 2, OUT], [13, 19, 1, 1, 'blush'], [7, 6, 1, 1, 'gold.0'], [9, 9, 1, 1, 'gold.0'], [8, 8, 1, 1, 'gold.1'], [10, 8, 1, 1, 'gold.1'], [9, 7, 1, 1, 'gold.1'], [0, 13, 18, 1, 'hat.2']] },
+  cape: { w: 15, h: 26, px: 7, py: 1, layers: [
+    { c: 'hat', s: [['p', [4, 0, 11, 0, 14, 24, 10, 25, 7, 24, 3, 25, 1, 23]]] },
+  ], det: [[7, 4, 1, 18, 'hat.2']] },
+  torso: { w: 17, h: 21, px: 7, py: 20, layers: [
+    { c: 'cape', s: [['p', [3, 3, 11, 2, 15, 7, 16, 21, 0, 21, 2, 9]]] },
+    { c: 'leather', s: [['r', 2, 13, 13, 2]] },
+  ], det: [[9, 3, 1, 10, 'gold.1'], [9, 15, 1, 6, 'gold.1'], [8, 13, 2, 2, 'gold.0'], [3, 4, 1, 8, 'cape.0']] },
+  ua: { w: 9, h: 11, px: 4, py: 2, layers: [{ c: 'cape', s: [['p', [1, 0, 7, 0, 8, 10, 1, 10]]] }] },
+  fa: { w: 10, h: 11, px: 4, py: 1, layers: [
+    { c: 'skin', s: [['e', 4.5, 8, 2.6, 2.6]] },
+    { c: 'cape', s: [['p', [1, 0, 7, 0, 9, 6, 0, 6]]] },
+  ], det: [[0, 5, 10, 1, 'gold.1']] },
+  th: { w: 10, h: 13, px: 4, py: 1, layers: [{ c: 'cape', s: [['p', [0, 0, 9, 0, 9, 12, 0, 12]]] }] },
+  sh: { w: 12, h: 14, px: 4, py: 1, layers: [
+    { c: 'cape', s: [['p', [0, 0, 8, 0, 9, 8, 0, 8]]] },
+    { c: 'leather', s: [['p', [1, 8, 7, 8, 11, 11, 11, 13, 1, 13]]] },
+  ], det: [[0, 7, 9, 1, 'gold.1']] },
+  wpn: { w: 11, h: 46, px: 5, py: 8, layers: [
+    { c: 'wood', s: [['r', 4, 0, 3, 37]] },
+    { c: 'gold', s: [['p', [1, 34, 10, 34, 9, 37, 2, 37]]] },
+    { c: 'orb', s: [['e', 5.5, 41, 4.5, 4.5]] },
+  ], det: [[4, 39, 2, 2, '#ffffff'], [4, 10, 3, 1, 'wood.2'], [4, 20, 3, 1, 'wood.2']] },
+};
+
+const ORC = {
+  head: { w: 17, h: 17, px: 6, py: 16, layers: [
+    { c: 'skin', s: [['e', 8.5, 10, 6.5, 6], ['r', 3, 10, 13, 6]] },
+    { c: 'iron', s: [['p', [2, 9, 3, 3, 8, 0, 13, 3, 15, 9]], ['r', 11, 8, 2, 4]] },
+  ], det: [[9, 10, 2, 1, 'eye'], [9, 9, 3, 1, 'skin.2'], [12, 14, 1, 2, 'white'], [15, 14, 1, 2, 'white'], [11, 15, 5, 1, OUT], [5, 5, 1, 1, 'iron.0'], [8, 2, 1, 1, 'iron.0']] },
+  torso: { w: 19, h: 21, px: 8, py: 20, layers: [
+    { c: 'leather', s: [['p', [3, 16, 15, 16, 16, 21, 2, 21]]] },
+    { c: 'skin', s: [['p', [3, 3, 13, 2, 17, 7, 17, 13, 14, 16, 4, 16, 2, 9]]] },
+    { c: 'iron', s: [['p', [4, 4, 12, 3, 16, 8, 15, 13, 5, 13, 3, 9]]] },
+    { c: 'leather', s: [['r', 3, 13, 13, 3]] },
+    { c: 'cloth', s: [['p', [7, 16, 13, 16, 12, 21, 8, 21]]] },
+  ], det: [[9, 14, 2, 1, 'iron.0'], [6, 6, 1, 6, 'iron.0'], [10, 5, 1, 1, 'iron.2'], [13, 8, 1, 1, 'iron.2']] },
+  ua: { w: 10, h: 12, px: 4, py: 2, layers: [
+    { c: 'skin', s: [['r', 2, 3, 6, 8]] },
+    { c: 'iron', s: [['e', 5, 3, 4.5, 3.5]] },
+  ] },
+  fa: { w: 9, h: 11, px: 4, py: 1, layers: [
+    { c: 'skin', s: [['r', 2, 0, 6, 6], ['e', 4.5, 8, 3.2, 2.8]] },
+    { c: 'leather', s: [['r', 2, 1, 6, 4]] },
+  ] },
+  th: { w: 10, h: 13, px: 4, py: 1, layers: [{ c: 'leather', s: [['p', [1, 0, 9, 0, 8, 11, 2, 11]]] }] },
+  sh: { w: 12, h: 15, px: 4, py: 1, layers: [
+    { c: 'skin', s: [['r', 2, 0, 5, 5]] },
+    { c: 'iron', s: [['r', 1, 4, 7, 5], ['p', [1, 8, 7, 8, 11, 11, 11, 14, 1, 14]]] },
+  ], det: [[1, 13, 11, 1, 'iron.2']] },
+  wpn: { ...axe(true) },
+};
+ORC.wpn.layers = ORC.wpn.layers.map(L => (L.c === 'iron' ? { ...L, c: 'iron' } : L));
+
+// 대장군 머리(기사 투구 + 뿔)
+const GEN_HEAD = { ...KNIGHT.head, layers: [
+  { c: 'horn', s: [['p', [3, 6, 0, 0, 2, 0, 6, 4]], ['p', [11, 4, 14, 0, 15, 1, 13, 6]]] },
+  ...KNIGHT.head.layers.filter(L => L.c !== 'cape'),
+] };
+const THIEF_SACK = { w: 14, h: 15, px: 4, py: 3, layers: [
+  { c: 'cloth', s: [['p', [3, 0, 6, 0, 6, 3, 12, 6, 13, 11, 10, 14, 3, 14, 0, 10, 1, 5, 4, 3]]] },
+], det: [[3, 3, 4, 1, 'leather.1'], [5, 8, 3, 3, 'cloth.2'], [6, 9, 1, 1, 'cloth.0']] };
+
+// 설계도 크기 바꾸기 (그대로 키우면 픽셀이 뭉개지므로 좌표를 키워서 다시 그림)
+function scaleSpec(sp, k) {
+  const S = v => v * k;
+  return {
+    w: Math.ceil(sp.w * k), h: Math.ceil(sp.h * k), px: Math.round(sp.px * k), py: Math.round(sp.py * k),
+    layers: sp.layers.map(L => ({ c: L.c, s: L.s.map(sh => sh[0] === 'p' ? ['p', sh[1].map(S)] : [sh[0], ...sh.slice(1).map(S)]) })),
+    det: (sp.det || []).map(d => [Math.round(d[0] * k), Math.round(d[1] * k), Math.max(1, Math.round(d[2] * k)), Math.max(1, Math.round(d[3] * k)), d[4]]),
+  };
+}
+function scaleParts(parts, k) { const o = {}; for (const n in parts) o[n] = scaleSpec(parts[n], k); return o; }
+function scaleRig(R, id, parts, k, extra) {
+  const m = a => a && [a[0] * k, a[1] * k];
+  return { ...R, id, parts: scaleParts(parts, k), Lt: R.Lt * k, L: { ua: R.L.ua * k, fa: R.L.fa * k, th: R.L.th * k, sh: R.L.sh * k },
+    neck: m(R.neck), shF: m(R.shF), shB: m(R.shB), capeAt: m(R.capeAt), ...extra };
+}
 
 // ───────────────────────── 픽셀 부품 만들기 (외곽선 + 명암 자동)
 const cache = new Map();
@@ -172,7 +377,15 @@ function part(rig, name, palId, pal, variant) {
 export const RIGS = {
   knight: { id: 'k', parts: KNIGHT, Lt: 18, L: { ua: 8, fa: 7, th: 11, sh: 13 }, neck: [0, -18], shF: [2, -15], shB: [-2, -15], capeAt: [-3, -17] },
   goblin: { id: 'g', parts: GOBLIN, Lt: 13, L: { ua: 7, fa: 6, th: 8, sh: 9 }, neck: [1, -13], shF: [3, -11], shB: [-1, -11], capeAt: null, shield: true },
+  barb: { id: 'b', parts: BARB, Lt: 18, L: { ua: 8, fa: 7, th: 11, sh: 13 }, neck: [0, -18], shF: [2, -15], shB: [-2, -15], capeAt: null, dual: true },
+  amaz: { id: 'a', parts: AMAZ, Lt: 18, L: { ua: 8, fa: 7, th: 11, sh: 13 }, neck: [0, -18], shF: [2, -15], shB: [-2, -15], capeAt: [-5, -29], capeTop: true },
+  mage: { id: 'm', parts: MAGE, Lt: 18, L: { ua: 8, fa: 7, th: 11, sh: 13 }, neck: [0, -18], shF: [2, -15], shB: [-2, -15], capeAt: [-3, -17] },
+  orc: { id: 'o', parts: ORC, Lt: 18, L: { ua: 8, fa: 7, th: 11, sh: 13 }, neck: [0, -18], shF: [2, -15], shB: [-2, -15], capeAt: null },
 };
+RIGS.orcBig = scaleRig(RIGS.orc, 'O', ORC, 1.15);
+RIGS.general = scaleRig(RIGS.knight, 'G', { ...KNIGHT, head: GEN_HEAD }, 1.6);
+RIGS.troll = scaleRig(RIGS.goblin, 'T', GOBLIN, 1.8, { shield: false });
+RIGS.thief = scaleRig(RIGS.goblin, 't', { ...GOBLIN, shield: THIEF_SACK }, 0.85, { noWpn: true });
 
 const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
 
@@ -196,7 +409,8 @@ export function drawRig(g, rigName, pose, palId, pal, flash) {
     g.translate(0, -5);
     g.rotate(pose.rot * RAD);
     hipY = 0;
-  } else hipY = -Math.max(ext(pose.ft, pose.fs), ext(pose.bt, pose.bs)) + (pose.dy || 0);
+  } else if (pose.sit) hipY = pose.dy || 0;
+  else hipY = -Math.max(ext(pose.ft, pose.fs), ext(pose.bt, pose.bs)) + (pose.dy || 0);
   const hip = [0, hipY];
   const lean = pose.lean * RAD;
   const tp = (o) => { const r = rot(o[0], o[1], lean); return [hip[0] + r[0], hip[1] + r[1]]; };
@@ -207,9 +421,11 @@ export function drawRig(g, rigName, pose, palId, pal, flash) {
   const knB = limb([hip[0] - 1, hip[1]], pose.bt, L.th), knF = limb([hip[0] + 1, hip[1]], pose.ft, L.th);
 
   // 뒤 → 앞 순서
-  if (R.capeAt) { const ca = tp(R.capeAt); blit(g, part(R, 'cape', palId, pal, v), P.cape, ca[0], ca[1], pose.cape || 0); }
-  if (pose.wb) blit(g, part(R, 'wpn', palId, pal, v), P.wpn, haF[0], haF[1], pose.w);
+  const capeA = R.capeTop ? Math.max(-80, (pose.cape || 0) * 0.8 + 10) : pose.cape || 0;
+  if (R.capeAt) { const ca = tp(R.capeAt); blit(g, part(R, 'cape', palId, pal, v), P.cape, ca[0], ca[1], capeA); }
+  if (pose.wb && !R.noWpn) blit(g, part(R, 'wpn', palId, pal, v), P.wpn, haF[0], haF[1], pose.w);
   blit(g, part(R, 'ua', palId, pal, vb), P.ua, shB[0], shB[1], pose.bu);
+  if (R.dual) blit(g, part(R, 'wpn', palId, pal, vb), P.wpn, haB[0], haB[1], pose.w2 ?? pose.bf + 75);
   blit(g, part(R, 'fa', palId, pal, vb), P.fa, elB[0], elB[1], pose.bf);
   if (R.shield) blit(g, part(R, 'shield', palId, pal, vb), P.shield, haB[0], haB[1], 0);
   blit(g, part(R, 'th', palId, pal, vb), P.th, hip[0] - 1, hip[1], pose.bt);
@@ -218,12 +434,12 @@ export function drawRig(g, rigName, pose, palId, pal, flash) {
   blit(g, part(R, 'sh', palId, pal, v), P.sh, knF[0], knF[1], pose.fs);
   blit(g, part(R, 'torso', palId, pal, v), P.torso, hip[0], hip[1], pose.lean, true);
   blit(g, part(R, 'head', palId, pal, v), P.head, neck[0], neck[1], pose.lean + (pose.head || 0), true);
-  if (!pose.wb) blit(g, part(R, 'wpn', palId, pal, v), P.wpn, haF[0], haF[1], pose.w);
+  if (!pose.wb && !R.noWpn) blit(g, part(R, 'wpn', palId, pal, v), P.wpn, haF[0], haF[1], pose.w);
   blit(g, part(R, 'ua', palId, pal, v), P.ua, shF[0], shF[1], pose.fu);
   blit(g, part(R, 'fa', palId, pal, v), P.fa, elF[0], elF[1], pose.ff);
   g.restore();
   // 무기 끝(로컬 좌표) – 쓰러짐 자세는 잔상 안 그림
-  if (pose.rot) return null;
+  if (pose.rot || R.noWpn) return null;
   const wl = P.wpn.h - P.wpn.py - 2;
   return { hand: haF, tip: limb(haF, pose.w, wl), mid: limb(haF, pose.w, wl * 0.45) };
 }
@@ -320,6 +536,32 @@ export const ANIMS = {
   },
 };
 
+// 타고 있을 때 자세
+ANIMS.knight.ride = { loop: true, f: [[0.3, k({ sit: true, lean: 6, ft: 82, fs: 8, bt: 70, bs: -4, fu: 20, ff: 70, w: 120, bu: 10, bf: 60, cape: -30 })],
+  [0.3, k({ sit: true, lean: 8, ft: 80, fs: 4, bt: 68, bs: -8, fu: 22, ff: 72, w: 118, bu: 12, bf: 62, cape: -40, dy: 1 })]] };
+ANIMS.knight.ratk = { f: [[0.12, k({ sit: true, lean: -6, ft: 82, fs: 8, bt: 70, bs: -4, fu: 165, ff: 190, w: 215, wb: true, bu: -20, bf: 10, cape: -20 })],
+  [0.6, k({ sit: true, lean: 14, ft: 82, fs: 8, bt: 70, bs: -4, fu: 90, ff: 90, w: 95, bu: -30, bf: -10, cape: -50 })], [0, k({ sit: true, ft: 82, fs: 8, bt: 70, bs: -4 })]] };
+ANIMS.goblin.ride = { loop: true, f: [[0.3, gk({ sit: true, lean: 14, ft: 82, fs: 8, bt: 70, bs: -4, fu: 40, ff: 80 })], [0.3, gk({ sit: true, lean: 16, ft: 80, fs: 4, bt: 68, bs: -8, fu: 44, ff: 84, dy: 1 })]] };
+ANIMS.goblin.ratk = { f: [[0.12, gk({ sit: true, lean: 0, ft: 82, fs: 8, bt: 70, bs: -4, fu: 165, ff: 200, w: 210, wb: true })],
+  [0.6, gk({ sit: true, lean: 20, ft: 82, fs: 8, bt: 70, bs: -4, fu: 85, ff: 85, w: 90 })], [0, gk({ sit: true, ft: 82, fs: 8, bt: 70, bs: -4 })]] };
+// 사람형 적(오크·대장군): 기사 동작을 빌려 씀
+{
+  const K = ANIMS.knight, a2 = K.atk2.f;
+  const held = { loop: true, f: [[0.1, k({ lean: -20, fu: 150, ff: 160, bu: 140, bf: 150, ft: 50, fs: 10, bt: -30, bs: -50, w: 170 })],
+    [0.1, k({ lean: -22, fu: 160, ff: 175, bu: 150, bf: 165, ft: -20, fs: -40, bt: 40, bs: 10, w: 180 })]] };
+  const thrown = { loop: true, f: [[0.5, k({ fu: 150, ff: 160, bu: 140, bf: 150, ft: 60, fs: 30, bt: 40, bs: 10, w: 160 })]] };
+  ANIMS.hum = { ...K, wind: { f: [[0.15, a2[0][1]], [0, a2[0][1]]] }, atk: { f: a2.slice(1) }, hurt0: K.hurt, hurt1: K.hurt, held, thrown,
+    leap: K.jump, charge: K.dash, cwind: { f: [[0.6, k({ lean: -10, fu: 160, ff: 200, w: 225, wb: true, ft: 30, fs: -10, bt: -30, bs: -30, cape: -10 })]] },
+    cast: K.magic, pound: K.magic, slam: K.atk2 };
+  const G = ANIMS.goblin;
+  ANIMS.troll = { ...G,
+    pound: { f: [[0.3, gk({ lean: -14, head: -14, fu: 170, ff: 200, bu: 160, bf: 190, w: 210, wb: true })], [0, gk({ lean: -16, head: -16, fu: 176, ff: 206, bu: 166, bf: 196, w: 214, wb: true, dy: -1 })]] },
+    slam: { f: [[0.06, gk({ lean: 34, fu: 80, ff: 70, bu: 70, bf: 60, w: 80, ft: 40, bt: -30, bs: -30, dy: 2 })], [0.4, gk({ lean: 38, fu: 30, ff: 10, bu: 25, bf: 5, w: 15, ft: 40, bt: -30, bs: -30, dy: 3 })], [0, gk({})]] } };
+}
+for (const n of ['barb', 'amaz', 'mage']) ANIMS[n] = ANIMS.knight;
+ANIMS.orc = ANIMS.orcBig = ANIMS.general = ANIMS.hum;
+ANIMS.thief = ANIMS.goblin;
+
 // t초 시점의 자세 (1/24초 단위로 끊어서 오락실 느낌)
 export function poseAt(rig, name, t) {
   const A = ANIMS[rig][name] || ANIMS[rig].idle;
@@ -342,4 +584,114 @@ export function poseAt(rig, name, t) {
     tt -= d;
   }
   return f[f.length - 1][1];
+}
+
+// ───────────────────────── 탈것 (꼬리새·화룡·뿔멧돼지)
+export const MPAL = {
+  bird: { feather: ['#8ae6d4', '#3aa496', '#1c5e58'], wing: ['#5ab8b0', '#2a7a78', '#144a4a'], belly: ['#fff4d0', '#e8c890', '#a8865a'],
+    beak: ['#ffe070', '#e0a020', '#8a5a10'], crest: ['#ff7a66', '#cf3a2e', '#82201b'], leather: ['#b07240', '#7a4a26', '#4a2a14'] },
+  drake: { scale: ['#ffa05a', '#d8502a', '#8a2a18'], wing: ['#c0402a', '#8a2418', '#4e120c'], belly: ['#ffe08a', '#e0b040', '#8a6a20'],
+    horn: ['#fff4dc', '#d8c8a0', '#8a7a5a'], leather: ['#7a5a3a', '#54381e', '#30200e'], eye: '#ffef4a', white: '#ffffff' },
+  boar: { fur: ['#b4845e', '#7e5636', '#4a2e1a'], mane: ['#6a5a6a', '#3e323e', '#1e161e'], horn: ['#fff8e8', '#e0d4b8', '#8a7a5a'],
+    snout: ['#ffb4a4', '#d87a6a', '#8a4a3a'], leather: ['#b07240', '#7a4a26', '#4a2a14'], eye: '#ffffff' },
+};
+const MOUNT_RIGS = {
+  bird: { id: 'Mb', parts: {
+    body: { w: 30, h: 19, px: 15, py: 9, layers: [
+      { c: 'feather', s: [['e', 15, 9, 14, 8.5]] },
+      { c: 'belly', s: [['e', 18, 13, 9, 4.5]] },
+      { c: 'wing', s: [['p', [4, 6, 18, 5, 17, 12, 9, 13, 3, 10]]] },
+      { c: 'leather', s: [['p', [9, 0, 20, 0, 21, 4, 8, 4]]] },
+    ], det: [[7, 8, 9, 1, 'wing.2'], [8, 10, 7, 1, 'wing.2'], [10, 1, 9, 1, 'leather.0']] },
+    neck: { w: 16, h: 25, px: 4, py: 23, layers: [
+      { c: 'feather', s: [['p', [1, 24, 8, 24, 10, 9, 5, 8]], ['e', 9, 7, 5, 5.5]] },
+      { c: 'beak', s: [['p', [12, 4, 16, 7, 12, 10]]] },
+      { c: 'crest', s: [['p', [5, 4, 2, 0, 8, 0, 10, 2]]] },
+    ], det: [[10, 6, 2, 1, '#ffffff'], [11, 6, 1, 1, OUT], [12, 7, 3, 1, 'beak.2'], [4, 14, 3, 1, 'feather.0'], [4, 18, 3, 1, 'feather.0']] },
+    tail: { w: 21, h: 13, px: 19, py: 4, layers: [
+      { c: 'feather', s: [['p', [19, 1, 20, 7, 10, 9, 0, 12, 4, 6, 0, 0, 10, 2]]] },
+    ], det: [[3, 3, 8, 1, 'feather.2'], [4, 9, 8, 1, 'feather.2'], [0, 0, 2, 1, 'crest.1'], [0, 11, 2, 1, 'crest.1']] },
+    th: { w: 9, h: 12, px: 4, py: 2, layers: [{ c: 'feather', s: [['e', 4.5, 4, 4, 4]] }, { c: 'beak', s: [['r', 3, 7, 3, 5]] }] },
+    sh: { w: 10, h: 14, px: 2, py: 1, layers: [{ c: 'beak', s: [['r', 1, 0, 3, 11], ['p', [0, 10, 9, 11, 9, 13, 0, 13]]] }] },
+  } },
+  drake: { id: 'Md', parts: {
+    body: { w: 36, h: 17, px: 18, py: 9, layers: [
+      { c: 'horn', s: [['p', [5, 5, 7, 0, 9, 4]], ['p', [26, 4, 28, 0, 30, 5]]] },
+      { c: 'scale', s: [['e', 18, 9.5, 17, 7.5]] },
+      { c: 'belly', s: [['e', 19, 13.5, 12, 3.5]] },
+      { c: 'wing', s: [['p', [8, 6, 21, 5, 17, 11, 9, 10]]] },
+      { c: 'leather', s: [['p', [13, 2, 23, 2, 24, 6, 12, 6]]] },
+    ], det: [[10, 8, 8, 1, 'wing.2'], [14, 3, 9, 1, 'leather.0'], [24, 9, 1, 1, 'scale.2'], [28, 8, 1, 1, 'scale.2'], [6, 10, 1, 1, 'scale.2']] },
+    head: { w: 23, h: 15, px: 2, py: 9, layers: [
+      { c: 'horn', s: [['p', [4, 4, 0, 0, 9, 3]]] },
+      { c: 'scale', s: [['p', [0, 6, 6, 2, 14, 2, 21, 6, 22, 9, 12, 10, 2, 13]]] },
+    ], det: [[12, 4, 2, 2, 'eye'], [13, 5, 1, 1, OUT], [20, 6, 1, 1, OUT], [14, 9, 1, 1, 'white'], [17, 9, 1, 1, 'white'], [11, 4, 4, 1, 'scale.2']] },
+    jaw: { w: 18, h: 6, px: 1, py: 1, layers: [{ c: 'belly', s: [['p', [0, 0, 17, 1, 15, 4, 2, 5]]] }], det: [[12, 0, 1, 1, 'white'], [8, 0, 1, 1, 'white']] },
+    leg: { w: 9, h: 13, px: 4, py: 1, layers: [{ c: 'scale', s: [['r', 2, 0, 5, 9]] }, { c: 'belly', s: [['p', [1, 9, 8, 9, 9, 12, 1, 12]]] }], det: [[8, 11, 1, 1, 'horn.0']] },
+    tail: { w: 27, h: 10, px: 26, py: 3, layers: [{ c: 'scale', s: [['p', [26, 0, 26, 7, 14, 7, 0, 9, 12, 2]]] }], det: [[18, 1, 1, 1, 'horn.1'], [12, 2, 1, 1, 'horn.1'], [6, 5, 1, 1, 'horn.1']] },
+  } },
+  boar: { id: 'Mo', parts: {
+    body: { w: 35, h: 19, px: 17, py: 9, layers: [
+      { c: 'fur', s: [['e', 17, 10, 16, 8.5]] },
+      { c: 'mane', s: [['p', [17, 1, 30, 3, 33, 9, 24, 8, 15, 4]]] },
+      { c: 'leather', s: [['p', [9, 2, 20, 2, 21, 6, 8, 6]]] },
+    ], det: [[10, 3, 9, 1, 'leather.0'], [0, 7, 2, 1, 'fur.2'], [6, 13, 1, 1, 'fur.2'], [12, 15, 1, 1, 'fur.2'], [26, 13, 1, 1, 'fur.2']] },
+    head: { w: 21, h: 18, px: 3, py: 8, layers: [
+      { c: 'mane', s: [['p', [4, 4, 6, 0, 9, 4]]] },
+      { c: 'fur', s: [['p', [0, 4, 8, 2, 15, 6, 19, 10, 19, 15, 11, 16, 2, 13]]] },
+      { c: 'horn', s: [['p', [9, 5, 13, 0, 14, 1, 12, 7]], ['p', [14, 14, 20, 10, 17, 16]]] },
+      { c: 'snout', s: [['r', 16, 9, 4, 5]] },
+    ], det: [[10, 8, 2, 1, 'eye'], [11, 8, 1, 1, OUT], [18, 11, 1, 1, 'snout.2'], [9, 7, 4, 1, 'fur.2']] },
+    leg: { w: 8, h: 11, px: 3, py: 1, layers: [{ c: 'fur', s: [['r', 1, 0, 5, 7]] }, { c: 'mane', s: [['r', 1, 7, 5, 3]] }] },
+  } },
+};
+
+// 탈것 그리기. rider(g, x, y) = 안장 위치에 태운 사람 그리기
+export function drawMount(g, type, st, t, flash, rider) {
+  const R = MOUNT_RIGS[type], P = R.parts, pal = MPAL[type];
+  const v = flash ? 'f' : 'n', vb = flash ? 'f' : 'b';
+  const B = (n, x, y, a, up, vv = v) => blit(g, part(R, n, type, pal, vv), P[n], x, y, a, up);
+  const walk = st === 'walk', atk = st === 'atk';
+  g.save();
+  if (type === 'bird') {
+    const flip = atk && t > 0.04 && t < 0.38;
+    if (flip) g.scale(-1, 1);
+    const ph = walk ? t * 13 : 0, bob = walk ? Math.round(Math.abs(Math.sin(ph)) * -1.5) : Math.floor(t * 2) % 2;
+    const by = -29 + bob;
+    const legA = (o) => [22 + 28 * Math.sin(ph + o), -24 + 18 * Math.cos(ph + o)];
+    const tailA = flip ? -30 + Math.min(1, (t - 0.04) / 0.2) * 110 : -10 + Math.sin(t * 4) * 6;
+    const [t1, s1] = legA(Math.PI), [t2, s2] = legA(0);
+    const leg = (th, sh, vv) => { B('th', 2, by + 8, th, false, vv); const kx = 2 + Math.sin(th * RAD) * 9, ky = by + 8 + Math.cos(th * RAD) * 9; B('sh', kx, ky, sh, false, vv); };
+    leg(t1, s1, vb);
+    B('tail', -12, by - 3, tailA, true);
+    B('body', 0, by, 0, true);
+    leg(t2, s2, v);
+    B('neck', 12, by - 2, walk ? 22 + Math.sin(ph * 2) * 4 : 16 + (atk ? -10 : 0), true);
+    if (rider) rider(g, -1, by - 8);
+  } else if (type === 'drake') {
+    const ph = walk ? t * 10 : 0, by = -19 + (walk ? Math.round(Math.sin(ph * 2)) : 0);
+    const breathe = atk && t > 0.1 && t < 0.74;
+    const legs = [[9, Math.PI], [-9, 0], [9, 0], [-9, Math.PI]];
+    for (let i = 0; i < 4; i++) { const [lx, o] = legs[i]; B('leg', lx, by + 4, walk ? Math.sin(ph + o) * 30 : 0, false, i < 2 ? vb : v); if (i === 1) { B('tail', -15, by - 1, -5 + Math.sin(t * 3) * 8, true); B('body', 0, by, 0, true); } }
+    const ha = breathe ? 22 : walk ? Math.sin(ph) * 4 : Math.sin(t * 2) * 3, hx = 14, hy = by - 5;
+    g.save(); g.translate(hx, hy); g.rotate(ha * RAD);
+    B('jaw', 6, 1, breathe ? 30 : 4, true);
+    B('head', 0, 0, 0, true);
+    g.restore();
+    if (rider) rider(g, -2, by - 7);
+    g.restore();
+    const r = rot(21, 2, ha * RAD);
+    return { mouth: [hx + r[0], hy + r[1]] };
+  } else {
+    const ch = atk && t < 0.55;
+    const ph = ch ? t * 34 : walk ? t * 16 : 0, by = -19 + (walk || ch ? Math.round(Math.abs(Math.sin(ph)) * -2) : 0);
+    g.save(); g.translate(0, -10); g.rotate((ch ? 8 : 0) * RAD); g.translate(0, 10);
+    const legs = [[10, Math.PI], [-10, 0], [10, 0], [-10, Math.PI]];
+    for (let i = 0; i < 4; i++) { const [lx, o] = legs[i]; B('leg', lx, by + 8, walk || ch ? Math.sin(ph + o) * 38 : 0, false, i < 2 ? vb : v); if (i === 1) B('body', 0, by, 0, true); }
+    B('head', 13, by - 2, ch ? 18 : walk ? Math.sin(ph) * 5 : 0, true);
+    if (rider) rider(g, -3, by - 8);
+    g.restore();
+  }
+  g.restore();
+  return null;
 }
