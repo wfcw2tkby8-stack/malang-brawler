@@ -81,6 +81,8 @@ function renderLobby() {
   $('btn-start').disabled = lobby.slots[0].ch == null;
   $('btn-start').textContent = lobby.started ? '게임으로 돌아가기' : '시작!';
 }
+// 캐릭터가 하나뿐이면 들어오자마자 자동으로 고름
+function autoPick() { if (HEROES.length === 1) pick(0); }
 function pick(ch) {
   unlockAudio();
   if (mode === 'client') { hostConn && hostConn.open && hostConn.send({ t: 'pick', ch }); return; }
@@ -101,14 +103,14 @@ function startHost(solo) {
   lobby.slots[0].on = true;
   game = new Game();
   buildChars();
-  if (solo) { roomCode = ''; show('lobby'); renderLobby(); return; }
+  if (solo) { roomCode = ''; show('lobby'); autoPick(); renderLobby(); return; }
   $('title-msg').textContent = '방 만드는 중…';
   makeHostPeer(0);
 }
 function makeHostPeer(tries) {
   const code = String(1000 + Math.floor(Math.random() * 9000));
   peer = new Peer(PREFIX + code, peerOpts());
-  peer.on('open', () => { roomCode = code; $('title-msg').textContent = ''; show('lobby'); renderLobby(); });
+  peer.on('open', () => { roomCode = code; $('title-msg').textContent = ''; show('lobby'); autoPick(); renderLobby(); });
   peer.on('error', err => {
     if (err.type === 'unavailable-id' && tries < 5) { peer.destroy(); makeHostPeer(tries + 1); return; }
     const m = `연결 문제: ${err.type}`;
@@ -182,7 +184,7 @@ function onClientData(d) {
     snaps.push({ st, v }); if (snaps.length > 30) snaps.shift();
     for (const e of d.fx || []) { fxs.add(e); sfx(e); }
   } else if (d.t === 'welcome') {
-    mySlot = d.slot; buildChars(); show('lobby'); renderLobby();
+    mySlot = d.slot; buildChars(); show('lobby'); renderLobby(); autoPick();
   } else if (d.t === 'lobby') {
     lobby.slots = d.slots.map(x => ({ ...x, conn: null })); lobby.started = d.started;
     if (lobby.started && lobby.slots[mySlot].ch != null && screen !== 'game') enterGame();
