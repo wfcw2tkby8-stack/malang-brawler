@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="말랑 용사단">
+<title>말랑 용사단: 심술대왕의 역습</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #2b2140; overflow: hidden; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    font-family: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #3b2a2a; }
+  #cv { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #FFF6E8; }
+  .scr { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 20px; overflow-y: auto; touch-action: pan-y;
+    background: radial-gradient(circle at 50% 30%, #FFE9F2 0%, #FFD6A5 55%, #FFB86B 100%); z-index: 5; }
+  .scr.on { display: flex; }
+  h1 { font-size: clamp(44px, 8vw, 84px); margin: 0; color: #fff; -webkit-text-stroke: 3px #3b2a2a; paint-order: stroke fill; text-shadow: 0 6px 0 #3b2a2a; }
+  h2 { font-size: clamp(22px, 4vw, 36px); margin: 0 0 10px; color: #7B3FB5; }
+  .big { font-family: inherit; font-size: 28px; padding: 16px 40px; border: 4px solid #3b2a2a; border-radius: 22px; background: #fff;
+    color: #3b2a2a; cursor: pointer; min-width: 320px; box-shadow: 0 6px 0 #3b2a2a; }
+  .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #3b2a2a; }
+  .big.main { background: #FFE14D; }
+  .big:disabled { opacity: .5; }
+  .hint { opacity: .75; font-size: 18px; margin: 4px; text-align: center; }
+  #title-msg, #join-msg, #lobby-msg { min-height: 24px; color: #C0392B; font-size: 20px; text-align: center; }
+  #code-disp { font-size: 64px; letter-spacing: 8px; background: #fff; border: 4px solid #3b2a2a; border-radius: 18px; padding: 4px 28px; min-width: 300px; text-align: center; }
+  #keypad { display: grid; grid-template-columns: repeat(3, 96px); gap: 10px; }
+  #keypad button { font-family: inherit; font-size: 34px; height: 76px; border: 4px solid #3b2a2a; border-radius: 18px; background: #fff; box-shadow: 0 4px 0 #3b2a2a; }
+  #keypad button:active { transform: translateY(3px); box-shadow: 0 1px 0 #3b2a2a; }
+  #room-code { font-size: 30px; } #room-code b { font-size: 56px; color: #7B3FB5; letter-spacing: 6px; }
+  #slots { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .slot { background: rgba(255,255,255,.5); border: 3px dashed; border-radius: 14px; padding: 8px 14px; font-size: 20px; min-width: 150px; text-align: center; opacity: .6; }
+  .slot.on { background: #fff; border-style: solid; opacity: 1; }
+  .slot span { color: #fff; border-radius: 8px; padding: 0 8px; margin-right: 6px; }
+  #chars { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .card { position: relative; font-family: inherit; width: 170px; background: #fff; border: 4px solid #3b2a2a; border-radius: 20px; padding: 8px;
+    display: flex; flex-direction: column; align-items: center; cursor: pointer; box-shadow: 0 5px 0 #3b2a2a; color: #3b2a2a; }
+  .card canvas { width: 120px; height: 100px; }
+  .card b { font-size: 26px; } .card small { font-size: 14px; opacity: .75; text-align: center; min-height: 34px; }
+  .card.mine { background: #FFF3A8; transform: translateY(-6px); }
+  .card.used { opacity: .4; }
+  .taken { position: absolute; top: 6px; right: 8px; color: #fff; font-style: normal; border-radius: 8px; padding: 0 8px; font-size: 18px; }
+  #topbar { position: fixed; top: max(6px, env(safe-area-inset-top)); right: 8px; display: none; gap: 8px; z-index: 8; }
+  #topbar button { font-size: 22px; width: 46px; height: 46px; border-radius: 14px; border: 3px solid #3b2a2a; background: rgba(255,255,255,.85); }
+  /* 터치 조작 */
+  #touch { position: fixed; inset: 0; display: none; z-index: 6; pointer-events: none; }
+  #stick-zone { position: absolute; left: 0; top: 18%; width: 45%; bottom: 0; pointer-events: auto; touch-action: none; }
+  #stick-base { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; background: rgba(255,255,255,.25);
+    border: 4px solid rgba(255,255,255,.7); left: 150px; top: 72%; }
+  #stick-base:not(.on) { top: auto; bottom: 40px; left: 150px; margin-left: -75px; margin-top: 0; opacity: .6; }
+  #stick-knob { position: absolute; left: 40px; top: 40px; width: 62px; height: 62px; border-radius: 50%; background: rgba(255,255,255,.9); border: 4px solid #3b2a2a; }
+  #btns { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: 26px; width: 300px; height: 250px; pointer-events: none; }
+  .tb { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 5px solid #3b2a2a; display: flex; align-items: center; justify-content: center;
+    font-size: 24px; color: #3b2a2a; box-shadow: 0 5px 0 #3b2a2a; opacity: .88; }
+  .tb.down { transform: translateY(4px); box-shadow: 0 1px 0 #3b2a2a; }
+  #tb-a { width: 124px; height: 124px; right: 0; bottom: 10px; background: #FF8A8A; font-size: 30px; }
+  #tb-j { width: 98px; height: 98px; right: 142px; bottom: 0; background: #8ED0FF; }
+  #tb-m { width: 86px; height: 86px; right: 70px; bottom: 150px; background: #C9A6FF; }
+  #clear-panel { position: fixed; left: 50%; top: 62%; transform: translate(-50%, -50%); display: none; flex-direction: column; align-items: center; gap: 8px; z-index: 9; }
+  #clear-panel.on { display: flex; }
+  #rotate { position: fixed; inset: 0; z-index: 50; background: #2b2140; color: #fff; font-size: 32px; display: none; align-items: center; justify-content: center; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<section id="scr-title" class="scr on">
+  <h1>말랑 용사단</h1>
+  <h2>심술대왕의 역습</h2>
+  <button id="btn-host" class="big main">🏠 방 만들기 (방장)</button>
+  <button id="btn-join" class="big">🎮 참가하기</button>
+  <button id="btn-solo" class="big">🐣 혼자 연습</button>
+  <p id="title-msg"></p>
+  <p class="hint">방장은 노트북 · 모두 같은 와이파이 · 최대 4명</p>
+</section>
+
+<section id="scr-join" class="scr">
+  <h2>방 번호 4자리</h2>
+  <div id="code-disp">_ _ _ _</div>
+  <div id="keypad">
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button data-k="del">⌫</button><button data-k="0">0</button><button data-k="go">입장</button>
+  </div>
+  <p id="join-msg"></p>
+  <button id="btn-back" class="big">← 처음으로</button>
+</section>
+
+<section id="scr-lobby" class="scr">
+  <div id="room-code"></div>
+  <p id="room-hint" class="hint"></p>
+  <div id="slots"></div>
+  <h2>캐릭터 고르기</h2>
+  <div id="chars"></div>
+  <button id="btn-start" class="big main">시작!</button>
+  <p id="lobby-msg"></p>
+  <button id="btn-back2" class="big" style="min-width:200px;font-size:20px;padding:8px 20px">← 처음으로</button>
+</section>
+
+<div id="touch">
+  <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
+  <div id="btns">
+    <div class="tb" id="tb-m">마법</div>
+    <div class="tb" id="tb-j">점프</div>
+    <div class="tb" id="tb-a">공격</div>
+  </div>
+</div>
+<div id="topbar"><button id="btn-fs">⛶</button><button id="btn-snd">🔊</button><button id="btn-menu">☰</button></div>
+<div id="clear-panel"><button id="btn-again" class="big main">🎉 한 판 더!</button></div>
+<div id="rotate">📱↻<br>아이패드를 가로로 돌려줘!</div>
+
+<script src="vendor/peerjs.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

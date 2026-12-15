@@ -1,0 +1,293 @@
+// 화면 전환, 방 만들기/참가(4인 접속), 게임 루프
+import { W, H, STEP, HEROES, SLOT_COLORS } from './data.js';
+import { Game } from './game.js';
+import { unpack, lerpView, drawScene, drawHero, Effects, FONT } from './render.js';
+import { initInput, bits, takePresses } from './input.js';
+import { unlockAudio, sfx, startMusic, toggleMusic } from './audio.js';
+
+const PREFIX = 'malang-yongsa-v1-';
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const fxs = new Effects();
+
+let mode = null;          // 'host' | 'client' | 'solo'
+let screen = 'title';
+let peer = null, hostConn = null, roomCode = '';
+let mySlot = 0;
+let game = null;
+let lobby = { slots: emptySlots(), started: false };
+let pendingFx = [];
+let snaps = [], clockOff = null, lastSend = 0, lastBits = -1;
+
+function emptySlots() { return [0, 1, 2, 3].map(() => ({ on: false, ch: null, conn: null })); }
+function peerOpts() {
+  const q = new URLSearchParams(location.search), o = { debug: 1 };
+  if (q.get('ph')) { o.host = q.get('ph'); o.port = +(q.get('pp') || 9000); o.path = q.get('pa') || '/'; o.secure = q.get('ps') === '1'; }
+  return o;
+}
+
+// ───────────────────────── 화면 크기
+function fit() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
+  // 아이패드(4:3)는 게임 화면을 위로 붙이고 아래 남는 공간을 조작 버튼 자리로 씀
+  cv.style.top = isTouch ? '0' : '50%';
+  cv.style.transform = isTouch ? 'translateX(-50%)' : 'translate(-50%, -50%)';
+  $('rotate').style.display = innerHeight > innerWidth * 1.05 && isTouch ? 'flex' : 'none';
+}
+const isTouch = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
+addEventListener('resize', fit);
+
+function show(name) {
+  screen = name;
+  for (const el of document.querySelectorAll('.scr')) el.classList.toggle('on', el.id === 'scr-' + name);
+  $('touch').style.display = name === 'game' && isTouch ? 'block' : 'none';
+  $('topbar').style.display = name === 'game' ? 'flex' : 'none';
+  if (name !== 'game') $('clear-panel').classList.remove('on');
+}
+
+// ───────────────────────── 캐릭터 고르기 화면
+function buildChars() {
+  const box = $('chars'); box.innerHTML = '';
+  HEROES.forEach((h, i) => {
+    const card = document.createElement('button');
+    card.className = 'card'; card.dataset.ch = i;
+    const c = document.createElement('canvas'); c.width = 240; c.height = 200;
+    const g = c.getContext('2d'); g.scale(2, 2); g.translate(60, 92); g.scale(1.25, 1.25);
+    drawHero(g, i, { st: 'idle', t: 0, face: 1, now: 0.5 });
+    card.append(c);
+    card.insertAdjacentHTML('beforeend', `<b>${h.name}</b><small>${h.animal} · ${h.desc}</small><i class="taken"></i>`);
+    card.onclick = () => pick(i);
+    box.append(card);
+  });
+}
+function renderLobby() {
+  $('room-code').innerHTML = mode === 'solo' ? '혼자 연습' : `방 번호 <b>${roomCode}</b>`;
+  $('room-hint').textContent = mode === 'host' ? '아이패드에서 같은 주소로 들어가서 이 번호를 입력해!' : mode === 'client' ? '방장이 시작하면 바로 들어가!' : '';
+  const sl = $('slots'); sl.innerHTML = '';
+  lobby.slots.forEach((s, i) => {
+    const d = document.createElement('div'); d.className = 'slot' + (s.on ? ' on' : ''); d.style.borderColor = SLOT_COLORS[i];
+    d.innerHTML = `<span style="background:${SLOT_COLORS[i]}">${i + 1}P${i === mySlot ? ' 나' : ''}</span>${s.on ? (s.ch != null ? HEROES[s.ch].name : '고르는 중…') : '빈 자리'}`;
+    sl.append(d);
+  });
+  for (const card of document.querySelectorAll('.card')) {
+    const ch = +card.dataset.ch, owner = lobby.slots.findIndex(s => s.on && s.ch === ch);
+    card.classList.toggle('mine', owner === mySlot);
+    card.classList.toggle('used', owner >= 0 && owner !== mySlot);
+    const t = card.querySelector('.taken');
+    t.textContent = owner >= 0 ? `${owner + 1}P` : ''; t.style.background = owner >= 0 ? SLOT_COLORS[owner] : '';
+  }
+  const iAmHost = mode !== 'client';
+  $('btn-start').style.display = iAmHost ? '' : 'none';
+  $('btn-start').disabled = lobby.slots[0].ch == null;
+  $('btn-start').textContent = lobby.started ? '게임으로 돌아가기' : '시작!';
+}
+function pick(ch) {
+  unlockAudio();
+  if (mode === 'client') { hostConn && hostConn.open && hostConn.send({ t: 'pick', ch }); return; }
+  setChar(0, ch);
+}
+
+// ───────────────────────── 방장
+function setChar(s, ch) {
+  if (lobby.slots.some((x, i) => i !== s && x.on && x.ch === ch)) return;
+  if (lobby.started && lobby.slots[s].ch != null) return; // 게임 중엔 캐릭터 변경 불가
+  lobby.slots[s].ch = ch;
+  if (lobby.started) game.addPlayer(s, ch);
+  broadcastLobby();
+}
+function startHost(solo) {
+  mode = solo ? 'solo' : 'host';
+  mySlot = 0;
+  lobby = { slots: emptySlots(), started: false };
+  lobby.slots[0].on = true;
+  game = new Game();
+  buildChars();
+  if (solo) { roomCode = ''; show('lobby'); renderLobby(); return; }
+  $('title-msg').textContent = '방 만드는 중…';
+  makeHostPeer(0);
+}
+function makeHostPeer(tries) {
+  const code = String(1000 + Math.floor(Math.random() * 9000));
+  peer = new Peer(PREFIX + code, peerOpts());
+  peer.on('open', () => { roomCode = code; $('title-msg').textContent = ''; show('lobby'); renderLobby(); });
+  peer.on('error', err => {
+    if (err.type === 'unavailable-id' && tries < 5) { peer.destroy(); makeHostPeer(tries + 1); return; }
+    const m = `연결 문제: ${err.type}`;
+    if (screen === 'lobby') $('lobby-msg').textContent = m; else $('title-msg').textContent = m + ' (인터넷 연결 확인)';
+  });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+  peer.on('connection', conn => conn.on('open', () => onClientOpen(conn)));
+}
+function onClientOpen(conn) {
+  const s = lobby.slots.findIndex((x, i) => i > 0 && !x.on);
+  if (s < 0) { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 400); return; }
+  lobby.slots[s] = { on: true, ch: null, conn };
+  conn.send({ t: 'welcome', slot: s });
+  conn.on('data', d => {
+    if (lobby.slots[s].conn !== conn) return;
+    if (d.t === 'in') { if (game) { game.inputs[s] = d.b; game.latch[s] |= d.p || 0; } }
+    else if (d.t === 'pick') setChar(s, d.ch);
+  });
+  const drop = () => {
+    if (lobby.slots[s].conn !== conn) return;
+    lobby.slots[s] = { on: false, ch: null, conn: null };
+    if (game) game.removePlayer(s);
+    broadcastLobby();
+  };
+  conn.on('close', drop); conn.on('error', drop);
+  broadcastLobby();
+}
+function broadcastLobby() {
+  const msg = { t: 'lobby', slots: lobby.slots.map(x => ({ on: x.on, ch: x.ch })), started: lobby.started };
+  for (const s of lobby.slots) if (s.conn && s.conn.open) s.conn.send(msg);
+  if (screen === 'lobby') renderLobby();
+}
+function hostStart() {
+  if (!lobby.started) {
+    lobby.started = true;
+    game.slots = lobby.slots.map(s => (s.on ? s.ch : null));
+    game.reset();
+  }
+  broadcastLobby();
+  enterGame();
+}
+function restart() {
+  game.slots = lobby.slots.map(s => (s.on ? s.ch : null));
+  game.reset();
+  $('clear-panel').classList.remove('on');
+}
+
+// ───────────────────────── 참가자
+function joinRoom(code) {
+  mode = 'client';
+  $('join-msg').textContent = '연결 중…';
+  if (peer) peer.destroy();
+  peer = new Peer(peerOpts());
+  const fail = setTimeout(() => { if (screen === 'join') $('join-msg').textContent = '연결이 안 돼. 번호랑 같은 와이파이인지 확인해줘!'; }, 12000);
+  peer.on('open', () => {
+    hostConn = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
+    hostConn.on('open', () => { clearTimeout(fail); roomCode = code; });
+    hostConn.on('data', onClientData);
+    hostConn.on('close', lostHost);
+  });
+  peer.on('error', err => {
+    clearTimeout(fail);
+    $('join-msg').textContent = err.type === 'peer-unavailable' ? '그 번호의 방이 없어. 번호를 확인해줘!' : `연결 문제: ${err.type}`;
+  });
+}
+function onClientData(d) {
+  if (d.t === 's') {
+    const v = unpack(d), now = performance.now(), st = d.f * STEP * 1000;
+    const o = now - st;
+    clockOff = clockOff === null || o < clockOff ? o : clockOff + (o - clockOff) * 0.02;
+    snaps.push({ st, v }); if (snaps.length > 30) snaps.shift();
+    for (const e of d.fx || []) { fxs.add(e); sfx(e); }
+  } else if (d.t === 'welcome') {
+    mySlot = d.slot; buildChars(); show('lobby'); renderLobby();
+  } else if (d.t === 'lobby') {
+    lobby.slots = d.slots.map(x => ({ ...x, conn: null })); lobby.started = d.started;
+    if (lobby.started && lobby.slots[mySlot].ch != null && screen !== 'game') enterGame();
+    else if (screen === 'lobby') renderLobby();
+  } else if (d.t === 'full') {
+    $('join-msg').textContent = '방이 꽉 찼어 (최대 4명)';
+  }
+}
+function lostHost() {
+  alert('방장과 연결이 끊겼어. 처음 화면으로 돌아갈게.');
+  location.reload();
+}
+
+// ───────────────────────── 게임
+function enterGame() {
+  unlockAudio(); startMusic();
+  $('btn-again').style.display = mode === 'client' ? 'none' : '';
+  show('game'); fit();
+}
+
+let last = performance.now(), acc = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (screen !== 'game') return;
+  let v;
+  if (mode === 'client') {
+    const b = bits(), p = takePresses();
+    if (hostConn && hostConn.open && (b !== lastBits || p || now - lastSend > 150)) { hostConn.send({ t: 'in', b, p }); lastBits = b; lastSend = now; }
+    if (!snaps.length) { ctx.fillStyle = '#FFF6E8'; ctx.fillRect(0, 0, W, H); return; }
+    const rt = now - clockOff - 110;
+    let i = snaps.length - 1;
+    while (i > 0 && snaps[i - 1].st > rt) i--;
+    const a = snaps[i - 1], b2 = snaps[i];
+    v = a && b2.st > a.st ? lerpView(a.v, b2.v, Math.max(0, Math.min(1, (rt - a.st) / (b2.st - a.st)))) : b2.v;
+  } else {
+    game.inputs[mySlot] = bits();
+    game.latch[mySlot] |= takePresses();
+    acc += dt;
+    let n = 0;
+    while (acc >= STEP && n < 6) {
+      game.step(STEP); acc -= STEP; n++;
+      if (game.frame % 3 === 0 && mode === 'host') broadcastSnap();
+    }
+    const evs = game.takeFx();
+    for (const e of evs) { fxs.add(e); sfx(e); }
+    pendingFx.push(...evs);
+    v = unpack(game.snapshot());
+  }
+  fxs.update(dt);
+  drawScene(ctx, v, fxs, { now: now / 1000, mySlot, code: mode === 'host' ? roomCode : '' });
+  $('clear-panel').classList.toggle('on', v.ph === 'clear');
+}
+function broadcastSnap() {
+  const s = game.snapshot();
+  s.fx = pendingFx; pendingFx = [];
+  for (const sl of lobby.slots) if (sl.conn && sl.conn.open) { try { sl.conn.send(s); } catch (e) {} }
+}
+
+// ───────────────────────── 버튼 연결
+function setupUI() {
+  $('btn-host').onclick = () => { unlockAudio(); startHost(false); };
+  $('btn-solo').onclick = () => { unlockAudio(); startHost(true); };
+  $('btn-join').onclick = () => { unlockAudio(); code = ''; drawCode(); $('join-msg').textContent = ''; show('join'); };
+  $('btn-start').onclick = () => { unlockAudio(); hostStart(); };
+  $('btn-back').onclick = () => location.reload();
+  $('btn-back2').onclick = () => location.reload();
+  let code = '';
+  const drawCode = () => { $('code-disp').textContent = (code + '____').slice(0, 4).split('').join(' '); };
+  for (const k of document.querySelectorAll('#keypad button')) {
+    k.onclick = () => {
+      const v = k.dataset.k;
+      if (v === 'del') code = code.slice(0, -1);
+      else if (v === 'go') { if (code.length === 4) joinRoom(code); }
+      else if (code.length < 4) code += v;
+      drawCode();
+      if (code.length === 4 && v !== 'go' && v !== 'del') joinRoom(code);
+    };
+  }
+  $('btn-snd').onclick = () => { unlockAudio(); $('btn-snd').textContent = toggleMusic() ? '🔊' : '🔇'; };
+  $('btn-fs').onclick = () => {
+    const el = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
+  };
+  $('btn-menu').onclick = () => {
+    if (mode === 'client') { if (confirm('게임에서 나갈까?')) location.reload(); return; }
+    show('lobby'); renderLobby();
+  };
+  $('btn-again').onclick = () => restart();
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('dblclick', e => e.preventDefault());
+}
+
+setupUI();
+initInput(() => false);
+fit();
+show('title');
+if (document.fonts) document.fonts.load(`20px ${FONT.split(',')[0]}`).catch(() => {});
+requestAnimationFrame(frame);
+
+// 테스트용으로 바깥에서 볼 수 있게
+window.__dbg = { get mode() { return mode; }, get lobby() { return lobby; }, get game() { return game; }, get mySlot() { return mySlot; }, get roomCode() { return roomCode; }, get snaps() { return snaps.length; } };
