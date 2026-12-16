@@ -40,7 +40,20 @@ export const ENEMIES = {
   wolf:    { name: '늑대',         rig: 'wolf',    pal: 'wolf',    hp: 34,  speed: 120, dmg: 8, reach: 40,  wind: 0.55, cd: [1.2, 2.0], w: 26, beast: true },
   bat:     { name: '박쥐',         rig: 'bat',     pal: 'bat',     hp: 16,  speed: 115, dmg: 6, reach: 26,  wind: 0.4,  cd: [1.4, 2.4], w: 16, beast: true, fly: 82 },
   troll:   { name: '거대 트롤 우걱', rig: 'troll',   pal: 'troll',   hp: 380, speed: 52, dmg: 13, reach: 118, wind: 0.62, cd: [1.3, 2.2], w: 44, boss: true, armor: 0.7 },
+  frost:   { name: '서리 거인 꽁꽁이', rig: 'troll', pal: 'frost', hp: 520, speed: 50, dmg: 14, reach: 120, wind: 0.62, cd: [1.2, 2.0], w: 44, boss: true, armor: 0.7 },
   general: { name: '검은 대장군',   rig: 'general', pal: 'general', hp: 640, speed: 66, dmg: 14, reach: 128, wind: 0.5,  cd: [1.0, 1.8], w: 40, boss: true, armor: 0.75 },
+};
+
+// 주워 쓰는 무기 (n = 쓸 수 있는 횟수)
+export const WEAPONS = {
+  hammer: { name: '큰 망치',     n: 10, dmg: 22, T: 0.55, hint: '큰 망치! 방패도 부숴 버려 (10번)' },
+  xbow:   { name: '석궁',        n: 12, dmg: 12, T: 0.32, hint: '석궁! 공격 버튼으로 멀리 쏘기 (12발)' },
+  bomb:   { name: '폭탄 항아리', n: 3,  dmg: 28, T: 0.5,  hint: '폭탄 항아리! 던지면 펑! (3개)' },
+};
+// 먹을 것 (heal = 회복량, 0이면 점수)
+export const FOODS = {
+  apple: { name: '사과', heal: 15 }, bread: { name: '빵', heal: 25 }, meat: { name: '고기', heal: 40 },
+  roast: { name: '통닭 구이', heal: 999 }, gem: { name: '보석', score: 500 },
 };
 
 // 탈것
@@ -54,6 +67,8 @@ export const MOUNTS = {
 export const STAGES = [
   { name: '1장 · 해질녘 폐허 숲', bg: 'forest', len: 3300, music: 0,
     story: '어둠의 대장군이 마을의 마법 항아리를 모두 훔쳐 달아났다. 네 용사가 길을 나선다!',
+    props: [[330, 400, 'crate', 'hammer'], [520, 470, 'barrel', 'apple'], [980, 380, 'crate', 'bread'], [1450, 480, 'barrel', 'xbow'],
+      [1700, 400, 'crate', 'gem'], [2150, 470, 'barrel', 'bomb'], [2250, 390, 'crate', 'meat']],
     waves: [
       { at: 0, list: ['goblin', 'goblin', 'goblin'] },
       { at: 600, list: ['goblin', 'wolf', 'thief'] },
@@ -63,6 +78,8 @@ export const STAGES = [
     ] },
   { name: '2장 · 붉은 바위 협곡', bg: 'canyon', len: 3600, music: 1,
     story: '트롤을 물리친 용사들. 대장군의 성으로 가려면 붉은 바위 협곡을 지나야 한다.',
+    props: [[300, 460, 'barrel', 'xbow'], [520, 390, 'crate', 'apple'], [1150, 470, 'crate', 'bomb'], [1300, 380, 'barrel', 'bread'],
+      [1880, 420, 'crate', 'hammer'], [2450, 470, 'barrel', 'roast'], [2550, 380, 'crate', 'gem']],
     waves: [
       { at: 0, list: ['goblin@drake', 'bat', 'goblinR'] },
       { at: 700, list: ['orc', 'shield', 'thief'] },
@@ -70,8 +87,21 @@ export const STAGES = [
       { at: 2100, list: ['goblinR', 'shield', 'wolf', 'thief'] },
       { at: 2640, list: ['orcR@boar', 'orcR@boar'], boss: 'orcR' },
     ] },
-  { name: '3장 · 검은 성', bg: 'castle', len: 3600, music: 2,
+  { name: '3장 · 얼어붙은 고개', bg: 'snow', len: 3600, music: 3,
+    story: '협곡을 지나니 눈보라 치는 산 고개. 성으로 가는 길을 서리 거인이 막고 있다!',
+    props: [[320, 400, 'crate', 'bomb'], [560, 480, 'barrel', 'apple'], [1100, 390, 'crate', 'hammer'], [1250, 470, 'barrel', 'bread'],
+      [1800, 400, 'barrel', 'xbow'], [2000, 480, 'crate', 'gem'], [2450, 400, 'crate', 'meat'], [2560, 470, 'barrel', 'bomb']],
+    waves: [
+      { at: 0, list: ['wolf', 'wolf', 'goblin', 'goblinR'] },
+      { at: 700, list: ['shield', 'goblin@boar', 'bat'] },
+      { at: 1400, list: ['orc', 'wolf', 'bat', 'thief'] },
+      { at: 2100, list: ['goblinR@bird', 'shield', 'orc', 'wolf'] },
+      { at: 2640, list: ['frost', 'wolf', 'goblinR'], boss: 'frost' },
+    ] },
+  { name: '4장 · 검은 성', bg: 'castle', len: 3600, music: 2,
     story: '드디어 검은 성. 어둠의 대장군이 기다리고 있다!',
+    props: [[300, 470, 'barrel', 'hammer'], [540, 390, 'crate', 'bread'], [1150, 400, 'barrel', 'xbow'], [1300, 480, 'crate', 'apple'],
+      [1850, 390, 'crate', 'bomb'], [2000, 470, 'barrel', 'gem'], [2450, 400, 'crate', 'roast'], [2580, 480, 'barrel', 'bomb']],
     waves: [
       { at: 0, list: ['shield', 'orc', 'bat', 'bat'] },
       { at: 700, list: ['orc@drake', 'shield', 'goblinR', 'thief'] },

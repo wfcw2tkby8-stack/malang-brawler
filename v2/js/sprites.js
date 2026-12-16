@@ -57,6 +57,11 @@ Object.assign(PAL, {
     cloth: ['#a89878', '#786a52', '#4a4032'], wood: ['#9a7048', '#664828', '#3c2a16'],
     metal: ['#dde4ea', '#9aa4b0', '#59616d'], eye: '#ffe347', white: '#f4f2e2',
   },
+  frost: {
+    skin: ['#f0f8ff', '#b4cce6', '#6a86b0'], leather: ['#ffffff', '#d4dee8', '#8e9cb4'],
+    cloth: ['#9ac8f0', '#5a88c0', '#2c4a7a'], wood: ['#e8ffff', '#96dcf4', '#3e8cb8'],
+    metal: ['#dde4ea', '#9aa4b0', '#59616d'], eye: '#4af0ff', white: '#ffffff',
+  },
   shield: {
     skin: ['#b0c49a', '#7a9064', '#4a5c3a'], iron: ['#c4d4ec', '#7a90b4', '#465474'], leather: ['#8a6a4a', '#5e4430', '#38281a'],
     cloth: ['#7ab0ff', '#3a6ad0', '#1e3a80'], wood: ['#c99258', '#8d5d31', '#583819'], eye: '#ffef5a', white: '#f4f2e2',
@@ -451,9 +456,9 @@ export function drawRig(g, rigName, pose, palId, pal, flash, opt = {}) {
   // 뒤 → 앞 순서
   const capeA = R.capeTop ? Math.max(-80, (pose.cape || 0) * 0.8 + 10) : pose.cape || 0;
   if (R.capeAt && !hidden('cape')) { const ca = tp(R.capeAt); blit(g, part(R, 'cape', palId, pal, v), P.cape, ca[0], ca[1], capeA); }
-  if (pose.wb && !R.noWpn) blit(g, part(R, 'wpn', palId, pal, v), P.wpn, haF[0], haF[1], pose.w);
+  if (pose.wb && !R.noWpn && !opt.alt) blit(g, part(R, 'wpn', palId, pal, v), P.wpn, haF[0], haF[1], pose.w);
   blit(g, part(R, 'ua', palId, pal, vb), P.ua, shB[0], shB[1], pose.bu);
-  if (R.dual) blit(g, part(R, 'wpn', palId, pal, vb), P.wpn, haB[0], haB[1], pose.w2 ?? pose.bf + 75);
+  if (R.dual && !opt.alt) blit(g, part(R, 'wpn', palId, pal, vb), P.wpn, haB[0], haB[1], pose.w2 ?? pose.bf + 75);
   blit(g, part(R, 'fa', palId, pal, vb), P.fa, elB[0], elB[1], pose.bf);
   if (R.shield && !R.shieldFront && !hidden('shield')) blit(g, part(R, 'shield', palId, pal, vb), P.shield, haB[0], haB[1], 0);
   blit(g, part(R, 'th', palId, pal, vb), P.th, hip[0] - 1, hip[1], pose.bt);
@@ -463,13 +468,14 @@ export function drawRig(g, rigName, pose, palId, pal, flash, opt = {}) {
   blit(g, part(R, 'torso', palId, pal, v), P.torso, hip[0], hip[1], pose.lean, true);
   blit(g, part(R, 'head', palId, pal, v), P.head, neck[0], neck[1], pose.lean + (pose.head || 0), true);
   if (R.shieldFront && !hidden('shield')) blit(g, part(R, 'shield', palId, pal, v), P.shield, haB[0] + 3, haB[1], 0);
-  if (!pose.wb && !R.noWpn) blit(g, part(R, 'wpn', palId, pal, v), P.wpn, haF[0], haF[1], pose.w);
+  if (opt.alt) blit(g, part(ITEM_RIG, opt.alt, 'item', ITEM_PAL, v), ITEM_PARTS[opt.alt], haF[0], haF[1], opt.altW ?? pose.w);
+  else if (!pose.wb && !R.noWpn) blit(g, part(R, 'wpn', palId, pal, v), P.wpn, haF[0], haF[1], pose.w);
   blit(g, part(R, 'ua', palId, pal, v), P.ua, shF[0], shF[1], pose.fu);
   blit(g, part(R, 'fa', palId, pal, v), P.fa, elF[0], elF[1], pose.ff);
   g.restore();
   // 무기 끝(로컬 좌표) – 쓰러짐 자세는 잔상 안 그림
   if (pose.rot || R.noWpn) return null;
-  const wl = P.wpn.h - P.wpn.py - 2;
+  const wl = opt.alt ? ITEM_PARTS[opt.alt].h - ITEM_PARTS[opt.alt].py - 2 : P.wpn.h - P.wpn.py - 2;
   return { hand: haF, tip: limb(haF, pose.w, wl), mid: limb(haF, pose.w, wl * 0.45) };
 }
 
@@ -847,4 +853,31 @@ export function drawBeast(g, type, st, t, flash, lv = 0) {
     B('wing', 1, 0, flap, true);
   }
   g.restore();
+}
+
+// ───────────────────────── 주워 쓰는 무기
+const ITEM_PAL = {
+  wood: ['#d8a468', '#9a6a3a', '#5a3a1c'], metal: ['#f0f4f8', '#aab6c4', '#5e6a7a'], gold: ['#ffe596', '#e3b23f', '#94681c'],
+  iron: ['#7a7a92', '#4a4a5e', '#24242e'], fire: '#ffb040', white: '#ffffff', red: ['#ff8a7a', '#d8403a', '#7a1a1a'],
+};
+const ITEM_PARTS = {
+  hammer: { w: 18, h: 36, px: 9, py: 3, layers: [
+    { c: 'wood', s: [['r', 7, 0, 4, 26]] },
+    { c: 'metal', s: [['r', 0, 24, 18, 12]] },
+  ], det: [[0, 24, 18, 1, 'gold.1'], [0, 35, 18, 1, 'gold.1'], [2, 26, 2, 8, 'metal.0'], [8, 3, 2, 2, 'red.1'], [8, 10, 2, 2, 'red.1']] },
+  xbow: { w: 22, h: 26, px: 11, py: 3, layers: [
+    { c: 'wood', s: [['r', 9, 0, 4, 22]] },
+    { c: 'metal', s: [['p', [0, 15, 11, 21, 22, 15, 22, 18, 11, 25, 0, 18]]] },
+  ], det: [[10, 4, 2, 16, 'metal.0'], [10, 2, 2, 2, 'red.1']] },
+  bomb: { w: 14, h: 16, px: 7, py: 1, layers: [
+    { c: 'iron', s: [['e', 7, 10, 6.5, 5.8]] },
+    { c: 'wood', s: [['r', 5, 1, 4, 4]] },
+  ], det: [[4, 7, 2, 2, 'iron.0'], [6, 0, 2, 1, 'fire'], [3, 11, 8, 1, 'red.1']] },
+};
+const ITEM_RIG = { id: 'I', parts: ITEM_PARTS };
+// 땅에 놓인 무기 (옆으로 눕혀서)
+export function drawWpn(g, type, x, y, ang = 90, flash = false) {
+  if (!ITEM_PARTS[type]) return;
+  LV = 0;
+  blit(g, part(ITEM_RIG, type, 'item', ITEM_PAL, flash ? 'f' : 'n'), ITEM_PARTS[type], x, y, ang);
 }

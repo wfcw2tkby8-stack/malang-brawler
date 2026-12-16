@@ -1,4 +1,4 @@
-// 배경 3종: 해질녘 폐허 숲 · 붉은 바위 협곡(낮) · 검은 성(밤, 성 안)
+// 배경 4종: 해질녘 폐허 숲 · 붉은 바위 협곡(낮) · 얼어붙은 고개(눈) · 검은 성(밤, 성 안)
 import { PX, YMIN, YMAX, W, H } from './data.js';
 
 const LW = W / PX, LH = H / PX;
@@ -303,10 +303,114 @@ function castle(g, cam, end, now) {
   }
 }
 
+// ───────────────────────── 얼어붙은 고개 (눈 내리는 밤)
+const SSKY = ['#101a3a', '#16244a', '#1e305a', '#283e6a', '#34507a', '#46648a', '#5c7c9a', '#7a96ac'];
+function snowPine(v) {
+  return spr('spine' + v, 40, 72, c => {
+    const h = v ? 56 : 70;
+    c.fillStyle = '#3a2a24'; c.fillRect(18, 72 - 10, 4, 10);
+    for (let y = 0; y < h - 8; y++) {
+      const w = Math.floor((y / (h - 8)) * 17) + 2 - (y % 12 < 3 ? 2 : 0);
+      const yy = 72 - h + y;
+      c.fillStyle = '#10242a'; c.fillRect(20 - w - 1, yy, w * 2 + 2, 1);
+      c.fillStyle = y % 12 < 4 ? '#e8f4ff' : '#1e4038'; c.fillRect(20 - w, yy, w * 2, 1);
+      if (y % 12 >= 4) { c.fillStyle = '#2e5a48'; c.fillRect(20 - w, yy, Math.max(1, Math.floor(w / 2)), 1); }
+    }
+    c.fillStyle = '#ffffff'; c.fillRect(19, 72 - h, 2, 2);
+  });
+}
+function snowRock() {
+  return spr('srock', 36, 22, c => {
+    disc(c, 18, 15, 11, '#1e2638'); disc(c, 18, 15, 10, '#4a5670'); disc(c, 15, 12, 6, '#6a7890');
+    c.fillStyle = '#1e2638'; c.fillRect(6, 6, 24, 4); c.fillStyle = '#f0f8ff'; c.fillRect(7, 5, 22, 4); c.fillStyle = '#c8daf0'; c.fillRect(8, 8, 20, 1);
+  });
+}
+function snow(g, cam, end, now) {
+  const c = cam / PX;
+  const bh = Math.floor(GY / SSKY.length);
+  for (let i = 0; i < SSKY.length; i++) {
+    g.fillStyle = SSKY[i]; g.fillRect(0, i * bh, LW, bh);
+    if (i < SSKY.length - 1) { g.fillStyle = SSKY[i + 1]; for (let x = 0; x < LW; x += 2) { g.fillRect(x, i * bh + bh - 2, 1, 1); g.fillRect(x + 1, i * bh + bh - 1, 1, 1); } }
+  }
+  g.fillStyle = SSKY[SSKY.length - 1]; g.fillRect(0, SSKY.length * bh, LW, GY + 10 - SSKY.length * bh);
+  // 오로라
+  for (let x = 0; x < LW; x += 2) {
+    const w = x + c * 0.03, y = 22 + Math.sin(w * 0.02 + now * 0.4) * 8 + Math.sin(w * 0.007) * 6;
+    const a = 0.18 + 0.12 * Math.sin(w * 0.05 + now);
+    g.fillStyle = `rgba(110,255,190,${a})`; g.fillRect(x, Math.round(y), 2, 10);
+    g.fillStyle = `rgba(150,120,255,${a * 0.7})`; g.fillRect(x, Math.round(y) + 10, 2, 6);
+  }
+  for (let i = 0; i < 40; i++) { g.fillStyle = hash(i) > 0.7 ? '#ffffff' : '#8aa0d0'; g.fillRect(Math.floor(hash(i + 1) * LW), Math.floor(hash(i + 2) * 50), 1, 1); }
+  // 먼 설산
+  for (const [k, col, cap, base, amp, f] of [[0.06, '#4a5a86', '#c8d8f0', 30, 46, 0.011], [0.16, '#33406a', '#e8f2ff', 14, 34, 0.019]]) {
+    for (let x = 0; x < LW; x++) {
+      const w = x + c * k;
+      const t = (w * f) % 2, tri = t < 1 ? t : 2 - t;
+      const h = base + tri * amp + Math.sin(w * 0.07) * 3;
+      const top = Math.round(GY - 6 - h);
+      g.fillStyle = col; g.fillRect(x, top, 1, Math.round(h) + 10);
+      g.fillStyle = cap; g.fillRect(x, top, 1, Math.max(2, Math.round(tri * 9 - 2 + Math.sin(w * 0.3) * 2)));
+    }
+  }
+  // 중간 소나무 줄
+  for (let i = Math.floor((c * 0.45 - 40) / 16); i < (c * 0.45 + LW) / 16 + 1; i++) {
+    const x = Math.round(i * 16 - c * 0.45), h = 22 + Math.floor(hash(i * 3) * 18);
+    for (let y = 0; y < h; y++) { const w = Math.floor((y / h) * 8) + 1; g.fillStyle = y % 8 < 2 ? '#b8cce8' : '#1a2a44'; g.fillRect(x - w, GY - 4 - h + y, w * 2, 1); }
+  }
+  g.fillStyle = '#1a2a44'; g.fillRect(0, GY - 6, LW, 8);
+  // 가까운 소나무 / 눈 바위
+  for (let i = Math.floor((c * 0.75 - 60) / 64); i < (c * 0.75 + LW) / 64 + 1; i++) {
+    const x = Math.round(i * 64 - c * 0.75 + hash(i + 3) * 24), r = hash(i + 41);
+    if (r < 0.6) g.drawImage(snowPine(r < 0.3 ? 1 : 0), x - 20, GY + 3 - 72);
+    else if (r < 0.8) g.drawImage(snowRock(), x - 18, GY + 2 - 22);
+  }
+  // 눈 둑
+  g.fillStyle = '#8aa4c8'; g.fillRect(0, GY, LW, PT - GY);
+  g.fillStyle = '#dce8f6'; g.fillRect(0, GY + 1, LW, PT - GY - 3);
+  for (let i = Math.floor(c / 10); i < (c + LW) / 10 + 1; i++) { const x = Math.round(i * 10 - c); disc(g, x, GY + 1, 2 + Math.floor(hash(i) * 3), '#eef4fc'); }
+  // 다져진 눈길
+  g.fillStyle = '#c4d4ea'; g.fillRect(0, PT, LW, PB - PT);
+  for (let row = 0; row < (PB - PT) / 6; row++) {
+    for (let i = Math.floor(c / 18) - 1; i < (c + LW) / 18 + 1; i++) {
+      const hsh = hash(i * 17 + row * 53), x = Math.round(i * 18 - c + hsh * 10), y = PT + row * 6 + Math.floor(hsh * 4);
+      if (hsh < 0.2) { g.fillStyle = '#a8bcd8'; g.fillRect(x, y, 4, 1); }
+      else if (hsh > 0.92) { g.fillStyle = '#ffffff'; g.fillRect(x, y, 2, 1); }
+      else if (hsh > 0.85) { g.fillStyle = '#9ab0d0'; g.fillRect(x, y, 2, 2); g.fillRect(x + 4, y + 1, 2, 2); } // 발자국
+    }
+  }
+  // 수레바퀴 자국
+  g.fillStyle = '#a8bcd8'; g.fillRect(0, PT + 22, LW, 2); g.fillRect(0, PT + 40, LW, 2);
+  g.fillStyle = '#e8f0fa'; g.fillRect(0, PT, LW, 1);
+  // 앞 눈더미
+  g.fillStyle = '#8aa4c8'; g.fillRect(0, PB, LW, LH - PB);
+  for (let i = Math.floor(c * 1.2 / 22); i < (c * 1.2 + LW) / 22 + 1; i++) {
+    const x = Math.round(i * 22 - c * 1.2), r = 6 + Math.floor(hash(i + 5) * 6);
+    disc(g, x, LH + 2, r + 1, '#8aa4c8'); disc(g, x, LH + 2, r, '#e8f0fa'); disc(g, x - 2, LH, Math.floor(r / 2), '#ffffff');
+  }
+  // 끝: 얼음 동굴 문
+  const gx = Math.round((end - 200) / PX - c);
+  if (gx < LW + 10) {
+    const top = GY - 86;
+    g.fillStyle = '#1e2638'; g.beginPath(); g.moveTo(gx - 10, GY + 6); g.lineTo(gx + 10, top + 10); g.lineTo(gx + 65, top - 6); g.lineTo(gx + 120, top + 10); g.lineTo(gx + 140, GY + 6); g.fill();
+    g.fillStyle = '#5a6a88'; g.beginPath(); g.moveTo(gx - 6, GY + 4); g.lineTo(gx + 12, top + 14); g.lineTo(gx + 65, top - 2); g.lineTo(gx + 118, top + 14); g.lineTo(gx + 136, GY + 4); g.fill();
+    g.fillStyle = '#f0f8ff'; g.fillRect(gx + 10, top + 8, 110, 6);
+    disc(g, gx + 65, GY - 22, 26, '#0a0e1a'); g.fillStyle = '#0a0e1a'; g.fillRect(gx + 39, GY - 22, 53, 28);
+    for (let i = 0; i < 9; i++) { const xx = gx + 42 + i * 6, hh = 6 + Math.floor(hash(i + 70) * 10); g.fillStyle = '#bfe6ff'; g.beginPath(); g.moveTo(xx - 2, GY - 42); g.lineTo(xx + 2, GY - 42); g.lineTo(xx, GY - 42 + hh); g.fill(); }
+  }
+  // 내리는 눈
+  for (let i = 0; i < 70; i++) {
+    const sp = 14 + hash(i + 5) * 22, x = ((hash(i) * (LW + 40) - c * (0.8 + hash(i + 9) * 0.6) + Math.sin(now * 1.3 + i) * 6) % (LW + 40) + LW + 40) % (LW + 40) - 20;
+    const y = ((hash(i + 3) * LH + now * sp) % (LH + 10)) - 5;
+    g.fillStyle = hash(i + 7) > 0.6 ? '#ffffff' : '#c8d8f0';
+    g.fillRect(Math.round(x), Math.round(y), hash(i + 1) > 0.8 ? 2 : 1, hash(i + 1) > 0.8 ? 2 : 1);
+  }
+}
+
 export const GROUND = { GY, PT, PB };
 export function drawBG(gg, kind, cam, end, now) {
   g = gg;
   if (kind === 'canyon') canyon(g, cam, end, now);
+  else if (kind === 'snow') snow(g, cam, end, now);
   else if (kind === 'castle') castle(g, cam, end, now);
   else forest(g, cam, end, now);
 }
