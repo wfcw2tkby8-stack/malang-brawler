@@ -21,7 +21,11 @@ let snaps = [], clockOff = null, lastSend = 0, lastBits = -1;
 
 function emptySlots() { return [0, 1, 2, 3].map(() => ({ on: false, ch: null, conn: null })); }
 function peerOpts() {
-  const q = new URLSearchParams(location.search), o = { debug: 1 };
+  const q = new URLSearchParams(location.search), o = { debug: 1, config: { iceServers: [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
+  ] } };
   if (q.get('ph')) { o.host = q.get('ph'); o.port = +(q.get('pp') || 9000); o.path = q.get('pa') || '/'; o.secure = q.get('ps') === '1'; }
   return o;
 }
@@ -119,7 +123,11 @@ function makeHostPeer(tries) {
     if (screen === 'lobby') $('lobby-msg').textContent = m; else $('title-msg').textContent = m + ' (인터넷 연결 확인)';
   });
   peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
-  peer.on('connection', conn => conn.on('open', () => onClientOpen(conn)));
+  peer.on('connection', conn => {
+    if (screen === 'lobby') $('lobby-msg').textContent = '누가 들어오는 중…';
+    const t = setTimeout(() => { if (!conn.open && screen === 'lobby') $('lobby-msg').textContent = `참가자 연결 실패 (${iceOf(conn)}) — 아래 해결법을 봐줘`; }, 25000);
+    conn.on('open', () => { clearTimeout(t); if (screen === 'lobby') $('lobby-msg').textContent = ''; onClientOpen(conn); });
+  });
 }
 function onClientOpen(conn) {
   const s = lobby.slots.findIndex((x, i) => i > 0 && !x.on);
@@ -160,21 +168,32 @@ function restart() {
   $('clear-panel').classList.remove('on');
 }
 
+// 연결 상태 (문제 찾기용)
+function iceOf(conn) { const pc = conn && conn.peerConnection; return pc ? pc.iceConnectionState : 'no-pc'; }
+const ICE_KO = { new: '준비 중', checking: '길 찾는 중', connected: '연결됨', completed: '연결됨', failed: '길이 막힘', disconnected: '끊김', closed: '닫힘', 'no-pc': '방장 응답 기다리는 중' };
+
 // ───────────────────────── 참가자
 function joinRoom(code) {
   mode = 'client';
   $('join-msg').textContent = '연결 중…';
   if (peer) peer.destroy();
   peer = new Peer(peerOpts());
-  const fail = setTimeout(() => { if (screen === 'join') $('join-msg').textContent = '연결이 안 돼. 번호랑 같은 와이파이인지 확인해줘!'; }, 12000);
+  let tick = 0;
+  const watch = setInterval(() => {
+    if (screen !== 'join' || (hostConn && hostConn.open)) { clearInterval(watch); return; }
+    tick++;
+    const st = iceOf(hostConn);
+    if (tick < 50) $('join-msg').textContent = `연결 중… (${ICE_KO[st] || st})`;
+    else { clearInterval(watch); $('join-msg').textContent = `연결이 안 돼 (${st}). 방장 기기를 노트북으로 바꾸거나, 공유기 설정을 확인해줘!`; }
+  }, 500);
   peer.on('open', () => {
     hostConn = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
-    hostConn.on('open', () => { clearTimeout(fail); roomCode = code; });
+    hostConn.on('open', () => { clearInterval(watch); roomCode = code; });
     hostConn.on('data', onClientData);
     hostConn.on('close', lostHost);
   });
   peer.on('error', err => {
-    clearTimeout(fail);
+    clearInterval(watch);
     $('join-msg').textContent = err.type === 'peer-unavailable' ? '그 번호의 방이 없어. 번호를 확인해줘!' : `연결 문제: ${err.type}`;
   });
 }
