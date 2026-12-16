@@ -57,6 +57,11 @@ Object.assign(PAL, {
     cloth: ['#a89878', '#786a52', '#4a4032'], wood: ['#9a7048', '#664828', '#3c2a16'],
     metal: ['#dde4ea', '#9aa4b0', '#59616d'], eye: '#ffe347', white: '#f4f2e2',
   },
+  shield: {
+    skin: ['#b0c49a', '#7a9064', '#4a5c3a'], iron: ['#c4d4ec', '#7a90b4', '#465474'], leather: ['#8a6a4a', '#5e4430', '#38281a'],
+    cloth: ['#7ab0ff', '#3a6ad0', '#1e3a80'], wood: ['#c99258', '#8d5d31', '#583819'], eye: '#ffef5a', white: '#f4f2e2',
+    blade: ['#ffffff', '#d6e0ec', '#8ea0b6'], gold: ['#ffe596', '#e3b23f', '#94681c'],
+  },
   general: {
     steel: ['#8c8ca8', '#4c4c66', '#262640'], mail: ['#6a6a80', '#4a4a5c', '#2a2a3a'],
     leather: ['#6a3a3a', '#4a2424', '#2a1414'], pants: ['#3e3450', '#2a2238', '#181422'],
@@ -274,6 +279,12 @@ const ORC = {
 };
 ORC.wpn.layers = ORC.wpn.layers.map(L => (L.c === 'iron' ? { ...L, c: 'iron' } : L));
 
+const TOWER = { w: 15, h: 25, px: 7, py: 12, layers: [
+  { c: 'wood', s: [['p', [1, 2, 7, 0, 13, 2, 13, 18, 7, 24, 1, 18]]] },
+  { c: 'iron', s: [['e', 7, 11, 3, 3]] },
+], det: [[1, 2, 1, 16, 'iron.1'], [13, 2, 1, 16, 'iron.2'], [3, 6, 9, 2, 'cloth.1'], [3, 16, 9, 2, 'cloth.1'], [6, 10, 1, 1, 'iron.0']] };
+const SHIELDMAN = { ...ORC, wpn: KNIGHT.wpn, shield: TOWER };
+
 // 대장군 머리(기사 투구 + 뿔)
 const GEN_HEAD = { ...KNIGHT.head, layers: [
   { c: 'horn', s: [['p', [3, 6, 0, 0, 2, 0, 6, 4]], ['p', [11, 4, 14, 0, 15, 1, 13, 6]]] },
@@ -366,10 +377,17 @@ function build(spec, pal, variant) {
   c.getContext('2d').putImageData(new ImageData(buf, W2, H2), 0, 0);
   return c;
 }
+function worn(spec, drop) {
+  if (!drop.length) return spec;
+  return { ...spec, layers: spec.layers.filter(L => !drop.includes(L.c)),
+    det: (spec.det || []).filter(d => typeof d[4] !== 'string' || !drop.includes(d[4].split('.')[0])) };
+}
+let LV = 0; // 지금 그리는 적의 다친 정도(0~2)
 function part(rig, name, palId, pal, variant) {
-  const key = rig.id + name + palId + variant;
+  const drop = LV && rig.wear ? rig.wear.filter(w => w[0] === name && w[2] <= LV).map(w => w[1]) : [];
+  const key = rig.id + name + palId + variant + drop.join();
   let c = cache.get(key);
-  if (!c) { c = build(rig.parts[name], pal, variant); cache.set(key, c); }
+  if (!c) { c = build(worn(rig.parts[name], drop), pal, variant); cache.set(key, c); }
   return c;
 }
 
@@ -385,6 +403,14 @@ export const RIGS = {
 RIGS.orcBig = scaleRig(RIGS.orc, 'O', ORC, 1.15);
 RIGS.general = scaleRig(RIGS.knight, 'G', { ...KNIGHT, head: GEN_HEAD }, 1.6);
 RIGS.troll = scaleRig(RIGS.goblin, 'T', GOBLIN, 1.8, { shield: false });
+RIGS.shieldman = { ...RIGS.orc, id: 's', parts: SHIELDMAN, shield: true, shieldFront: true };
+// 맞을수록 벗겨지는 것들: [부품, 레이어 색, 단계] / 숨길 부품
+RIGS.goblin.wear = [['head', 'leather', 1]]; RIGS.goblin.hide = [['shield', 2]];
+RIGS.orc.wear = [['head', 'iron', 1], ['torso', 'iron', 2]];
+RIGS.orcBig.wear = RIGS.orc.wear;
+RIGS.shieldman.wear = [['head', 'iron', 1]];
+RIGS.troll.wear = [['head', 'leather', 1]];
+RIGS.general.wear = [['head', 'horn', 1]]; RIGS.general.hide = [['cape', 2]];
 RIGS.thief = scaleRig(RIGS.goblin, 't', { ...GOBLIN, shield: THIEF_SACK }, 0.85, { noWpn: true });
 
 const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
@@ -399,8 +425,10 @@ function blit(g, img, spec, x, y, ang, up) {
 }
 
 // pose를 그린다. 반환: 무기 끝 좌표(잔상용)
-export function drawRig(g, rigName, pose, palId, pal, flash) {
+export function drawRig(g, rigName, pose, palId, pal, flash, opt = {}) {
+  LV = opt.lv || 0;
   const R = RIGS[rigName], P = R.parts, L = R.L;
+  const hidden = n => (n === 'shield' && opt.noShield) || (R.hide && LV && R.hide.some(h => h[0] === n && h[1] <= LV));
   const v = flash ? 'f' : 'n', vb = flash ? 'f' : 'b';
   const ext = (t, s) => L.th * Math.cos(t * RAD) + L.sh * Math.cos(s * RAD);
   let hipY;
@@ -422,18 +450,19 @@ export function drawRig(g, rigName, pose, palId, pal, flash) {
 
   // 뒤 → 앞 순서
   const capeA = R.capeTop ? Math.max(-80, (pose.cape || 0) * 0.8 + 10) : pose.cape || 0;
-  if (R.capeAt) { const ca = tp(R.capeAt); blit(g, part(R, 'cape', palId, pal, v), P.cape, ca[0], ca[1], capeA); }
+  if (R.capeAt && !hidden('cape')) { const ca = tp(R.capeAt); blit(g, part(R, 'cape', palId, pal, v), P.cape, ca[0], ca[1], capeA); }
   if (pose.wb && !R.noWpn) blit(g, part(R, 'wpn', palId, pal, v), P.wpn, haF[0], haF[1], pose.w);
   blit(g, part(R, 'ua', palId, pal, vb), P.ua, shB[0], shB[1], pose.bu);
   if (R.dual) blit(g, part(R, 'wpn', palId, pal, vb), P.wpn, haB[0], haB[1], pose.w2 ?? pose.bf + 75);
   blit(g, part(R, 'fa', palId, pal, vb), P.fa, elB[0], elB[1], pose.bf);
-  if (R.shield) blit(g, part(R, 'shield', palId, pal, vb), P.shield, haB[0], haB[1], 0);
+  if (R.shield && !R.shieldFront && !hidden('shield')) blit(g, part(R, 'shield', palId, pal, vb), P.shield, haB[0], haB[1], 0);
   blit(g, part(R, 'th', palId, pal, vb), P.th, hip[0] - 1, hip[1], pose.bt);
   blit(g, part(R, 'sh', palId, pal, vb), P.sh, knB[0], knB[1], pose.bs);
   blit(g, part(R, 'th', palId, pal, v), P.th, hip[0] + 1, hip[1], pose.ft);
   blit(g, part(R, 'sh', palId, pal, v), P.sh, knF[0], knF[1], pose.fs);
   blit(g, part(R, 'torso', palId, pal, v), P.torso, hip[0], hip[1], pose.lean, true);
   blit(g, part(R, 'head', palId, pal, v), P.head, neck[0], neck[1], pose.lean + (pose.head || 0), true);
+  if (R.shieldFront && !hidden('shield')) blit(g, part(R, 'shield', palId, pal, v), P.shield, haB[0] + 3, haB[1], 0);
   if (!pose.wb && !R.noWpn) blit(g, part(R, 'wpn', palId, pal, v), P.wpn, haF[0], haF[1], pose.w);
   blit(g, part(R, 'ua', palId, pal, v), P.ua, shF[0], shF[1], pose.fu);
   blit(g, part(R, 'fa', palId, pal, v), P.fa, elF[0], elF[1], pose.ff);
@@ -617,6 +646,11 @@ ANIMS.goblin.ratk = { f: [[0.12, gk({ sit: true, lean: 0, ft: 82, fs: 8, bt: 70,
   };
 }
 ANIMS.orc = ANIMS.orcBig = ANIMS.general = ANIMS.hum;
+{
+  const guard = A => ({ ...A, f: A.f.map(([d, p]) => [d, { ...p, bu: 55, bf: 80 }]) });
+  const H = ANIMS.hum;
+  ANIMS.shieldman = { ...H, idle: guard(H.idle), walk: guard(H.walk), wind: guard(H.wind), atk: { f: H.atk.f.map(([d, p]) => [d, { ...p, bu: 40, bf: 70 }]) } };
+}
 ANIMS.thief = ANIMS.goblin;
 
 // t초 시점의 자세 (1/24초 단위로 끊어서 오락실 느낌)
@@ -751,4 +785,66 @@ export function drawMount(g, type, st, t, flash, rider) {
   }
   g.restore();
   return null;
+}
+
+// ───────────────────────── 짐승 적 (늑대·박쥐)
+export const BPAL = {
+  wolf: { fur: ['#d0d4e0', '#8e94a8', '#565c70'], belly: ['#f4f4f8', '#cacad6', '#8a8a9a'], dark: ['#5a5a6a', '#383844', '#1e1e28'], eye: '#ffe14a', white: '#ffffff' },
+  bat: { wing: ['#b48ae0', '#7442a8', '#3e1e66'], body: ['#7a6a8a', '#504064', '#2c2040'], eye: '#ffe14a', white: '#ffffff' },
+};
+const BEAST_RIGS = {
+  wolf: { id: 'Bw', parts: {
+    body: { w: 28, h: 13, px: 14, py: 6, layers: [
+      { c: 'fur', s: [['e', 14, 6.5, 13.5, 6]] },
+      { c: 'belly', s: [['e', 16, 10, 8, 2.5]] },
+      { c: 'dark', s: [['p', [12, 0, 25, 2, 26, 4, 12, 2]]] },
+    ], det: [[6, 5, 3, 1, 'fur.2'], [9, 7, 3, 1, 'fur.2']] },
+    head: { w: 19, h: 15, px: 3, py: 9, layers: [
+      { c: 'dark', s: [['p', [4, 5, 5, 0, 8, 4]], ['p', [8, 5, 10, 0, 11, 5]]] },
+      { c: 'fur', s: [['p', [0, 6, 6, 3, 11, 4, 18, 8, 18, 11, 11, 13, 2, 13]]] },
+      { c: 'belly', s: [['p', [9, 10, 17, 11, 11, 13, 6, 13]]] },
+    ], det: [[10, 6, 2, 1, 'eye'], [11, 6, 1, 1, OUT], [17, 8, 2, 2, OUT], [14, 11, 1, 1, 'white'], [16, 11, 1, 1, 'white']] },
+    leg: { w: 6, h: 12, px: 2, py: 1, layers: [{ c: 'fur', s: [['r', 1, 0, 4, 9]] }, { c: 'dark', s: [['r', 0, 8, 6, 3]] }] },
+    tail: { w: 15, h: 8, px: 14, py: 2, layers: [{ c: 'fur', s: [['p', [14, 0, 14, 5, 6, 7, 0, 5, 6, 1]]] }], det: [[0, 4, 3, 1, 'belly.1'], [1, 5, 2, 1, 'belly.1']] },
+  } },
+  bat: { id: 'Bb', parts: {
+    body: { w: 12, h: 11, px: 6, py: 6, layers: [
+      { c: 'body', s: [['e', 6, 6.5, 4.8, 4.5], ['p', [3, 3, 3, 0, 5, 2]], ['p', [7, 2, 9, 0, 9, 3]]] },
+    ], det: [[6, 5, 1, 1, 'eye'], [8, 5, 1, 1, 'eye'], [7, 8, 1, 1, 'white'], [9, 8, 1, 1, 'white']] },
+    wing: { w: 17, h: 13, px: 15, py: 10, layers: [
+      { c: 'wing', s: [['p', [16, 10, 12, 3, 7, 0, 1, 1, 4, 5, 2, 9, 7, 8, 10, 12]]] },
+    ], det: [[7, 2, 1, 6, 'wing.2'], [11, 4, 1, 6, 'wing.2']] },
+  } },
+};
+export function drawBeast(g, type, st, t, flash, lv = 0) {
+  const R = BEAST_RIGS[type], P = R.parts, pal = BPAL[type];
+  const v = flash ? 'f' : 'n', vb = flash ? 'f' : 'b';
+  LV = 0;
+  const B = (n, x, y, a, up, vv = v) => blit(g, part(R, n, type, pal, vv), P[n], x, y, a, up);
+  g.save();
+  if (type === 'wolf') {
+    let rotA = 0;
+    if (st === 'down' || st === 'vanish') rotA = 180; else if (st === 'getup') rotA = t < 0.2 ? 90 : 0;
+    if (rotA) { g.translate(0, -11); g.rotate(rotA * RAD); g.translate(0, 11); }
+    const walk = st === 'walk' || st === 'flee', crouch = st === 'wind', dash = st === 'dash', hurt = st === 'hurt';
+    const ph = walk ? t * 15 : 0;
+    const by = -15 + (crouch ? 3 : 0) + (walk ? Math.round(Math.sin(ph * 2)) : 0) + (crouch ? Math.round(Math.sin(t * 60)) * 0.5 : 0);
+    const legA = o => dash ? (o ? -60 : 60) : crouch ? (o ? -25 : 25) : walk ? Math.sin(ph + (o ? Math.PI : 0)) * 32 : 0;
+    B('leg', 8, by + 4, legA(1), false, vb); B('leg', -8, by + 4, legA(0), false, vb);
+    B('tail', -13, by - 2, crouch ? 35 : dash ? 5 : -10 + Math.sin(t * 6) * 8, true);
+    B('body', 0, by, dash ? -6 : hurt ? 8 : 0, true);
+    B('leg', 8, by + 4, legA(0), false); B('leg', -8, by + 4, legA(1), false);
+    B('head', 12, by - 2, crouch ? 18 : dash ? -12 : hurt ? -25 : Math.sin(t * 2) * 3, true);
+  } else {
+    const down = st === 'down' || st === 'vanish' || st === 'getup';
+    const dive = st === 'dive', fast = st === 'wind' || st === 'rise';
+    const flap = down ? 20 : dive ? -55 : Math.sin(t * (fast ? 34 : 20)) * 45;
+    if (down) g.rotate(-90 * RAD);
+    if (st === 'wind') g.translate(Math.round(Math.sin(t * 70)), 0);
+    if (dive) g.rotate(30 * RAD);
+    B('wing', -1, -1, flap + 15, true, vb);
+    B('body', 0, 0, 0, true);
+    B('wing', 1, 0, flap, true);
+  }
+  g.restore();
 }

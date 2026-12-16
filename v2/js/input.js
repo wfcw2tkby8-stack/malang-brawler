@@ -35,7 +35,7 @@ export function initInput(isTyping) {
       const c = Math.cos(a), s = Math.sin(a);
       if (c > 0.38) b |= BTN.R; if (c < -0.38) b |= BTN.L;
       if (s > 0.38) b |= BTN.D; if (s < -0.38) b |= BTN.U;
-      if (len > 48 && Math.abs(c) > 0.75) b |= 128; // 끝까지 밀면 달리기
+      // 달리기: 같은 방향으로 두 번 톡톡 밀기 (게임 쪽 두 번 누르기 판정을 그대로 씀)
     }
     touch = (touch & ~(BTN.L | BTN.R | BTN.U | BTN.D | 128)) | b;
   };

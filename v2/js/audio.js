@@ -20,25 +20,47 @@ function tone(freq, dur, type = 'square', vol = 0.15, slide = 0, when = 0) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
 }
-function noise(dur, vol = 0.2, freq = 1200) {
+function noise(dur, vol = 0.2, freq = 1200, when = 0, type = 'lowpass') {
   if (!ac) return;
-  const t = ac.currentTime, n = Math.floor(ac.sampleRate * dur);
+  const t = ac.currentTime + when, n = Math.floor(ac.sampleRate * dur);
   const buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+  f.type = type; f.frequency.value = freq; g.gain.value = vol;
   src.buffer = buf; src.connect(f); f.connect(g); g.connect(master); src.start(t);
 }
 
 let lastM = 0;
 export function sfx(ev) {
   switch (ev.k) {
-    case 'hit': noise(0.12, ev.big ? 0.35 : 0.22, ev.big ? 700 : 1600); tone(ev.p ? 220 : 330, 0.08, 'square', 0.08, -120); break;
+    case 'hit': {
+      const b = ev.big ? 1.4 : 1;
+      // 공통: 묵직한 몸통 소리 (쿵)
+      tone(ev.big ? 95 : 140, 0.12 * b, 'sine', 0.28 * b, -60); noise(0.09 * b, 0.25 * b, 900);
+      if (ev.w === 'knight') { tone(1900, 0.09 * b, 'square', 0.05, -500); tone(2600, 0.14 * b, 'triangle', 0.06, -300, 0.01); noise(0.05, 0.12, 5000, 0, 'highpass'); }      // 칼: 챙
+      else if (ev.w === 'barb') { tone(60, 0.22 * b, 'square', 0.14, -25); noise(0.2 * b, 0.35, 300); }                                                                      // 도끼: 쾅
+      else if (ev.w === 'amaz') { noise(0.06, 0.25, 2600, 0, 'bandpass'); tone(420, 0.07, 'square', 0.07, -250); }                                                           // 창: 푹
+      else if (ev.w === 'mage') { tone(880, 0.12 * b, 'triangle', 0.1, 500); tone(1320, 0.1, 'sine', 0.06, 0, 0.04); }                                                      // 지팡이: 뿅
+      else tone(ev.p ? 220 : 330, 0.08, 'square', 0.08, -120);
+      if (ev.big) noise(0.25, 0.2, 500, 0.03);
+      break;
+    }
+    case 'block': tone(1400, 0.18, 'square', 0.07, -200); tone(2100, 0.25, 'triangle', 0.07, -100); noise(0.06, 0.2, 4000, 0, 'highpass'); break;
+    case 'break': noise(0.4, 0.35, 2500); [900, 700, 1200, 600].forEach((f, i) => tone(f, 0.08, 'square', 0.05, -200, 0.04 + i * 0.05)); break;
+    case 'growl': tone(90, 0.4, 'sawtooth', 0.12, 40); noise(0.35, 0.12, 350); break;
+    case 'screech': tone(1800, 0.25, 'sawtooth', 0.05, 900); tone(2400, 0.18, 'square', 0.03, -600, 0.08); break;
     case 'swing': case 'eswing': noise(0.07, ev.big ? 0.13 : 0.08, 3000); break;
     case 'jump': tone(380, 0.15, 'square', 0.08, 400); break;
     case 'pickup': [660, 880, 1100].forEach((f, i) => tone(f, 0.1, 'triangle', 0.15, 0, i * 0.07)); break;
     case 'poof': tone(500, 0.25, 'triangle', 0.12, -380); if (ev.big) noise(0.5, 0.3, 600); break;
-    case 'magic': for (let i = 0; i < 8; i++) tone(500 + i * 120, 0.12, 'triangle', 0.1, 0, i * 0.08); break;
+    case 'magic': {
+      for (let i = 0; i < 8; i++) tone(500 + i * 120, 0.12, 'triangle', 0.08, 0, i * 0.06);
+      if (ev.ch === 0) { for (let i = 0; i < 4; i++) noise(0.3, 0.25, 3500, 0.5 + i * 0.3); tone(80, 1.4, 'sawtooth', 0.08, 30, 0.3); }     // 우르릉 + 번개
+      else if (ev.ch === 1) { noise(1.6, 0.35, 220, 0.2); tone(55, 1.5, 'square', 0.1, -15, 0.2); }                                         // 땅울림
+      else if (ev.ch === 2) { tone(700, 0.5, 'sawtooth', 0.06, 900, 0.3); noise(1.2, 0.2, 1600, 0.4); tone(1300, 0.4, 'triangle', 0.06, -400, 0.9); } // 불새 울음 + 화르륵
+      else { for (let i = 0; i < 10; i++) tone(1500 + (i % 5) * 300, 0.18, 'sine', 0.05, -900, 0.4 + i * 0.12); }                          // 별똥별 슝슝
+      break;
+    }
     case 'mhit': {
       if (!ac || ac.currentTime - lastM < 0.06) break; lastM = ac.currentTime;
       if (ev.ch === 0) { noise(0.25, 0.25, 4000); tone(1200, 0.1, 'square', 0.06, -800); }

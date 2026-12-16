@@ -15,7 +15,7 @@ export const ATK = [
   { T: 0.52, h: [0.18, 0.32], dmg: 14, reach: 104, knock: true },
 ];
 export const T_DASH = 0.45, T_SPIN = 0.5, T_THROW = 0.7, T_GETUP = 0.4, T_MAGIC = 1.8;
-const BUSY = ['wind', 'atk', 'cwind', 'charge', 'cast', 'pound', 'slam', 'matk', 'leap'];
+const BUSY = ['wind', 'atk', 'cwind', 'charge', 'cast', 'pound', 'slam', 'matk', 'leap', 'dash', 'dive'];
 
 export class Game {
   constructor() {
@@ -29,7 +29,7 @@ export class Game {
   reset() {
     this.ents = []; this.nid = 1; this.time = 0; this.frame = 0;
     this.fx = []; this.freeze = 0; this.magic = null;
-    this.prevIn = [0, 0, 0, 0]; this.scores = [0, 0, 0, 0];
+    this.prevIn = [0, 0, 0, 0]; this.scores = [0, 0, 0, 0]; this.kills = [0, 0, 0, 0]; this.hinted = {};
     this.stage = 0;
     this.loadStage();
   }
@@ -78,8 +78,11 @@ export class Game {
     const mult = type === 'thief' ? 1 : 1 + (d.boss ? 0.5 : 0.35) * (n - 1);
     const e = Object.assign(this.base('e', type, side > 0 ? this.cam + W + 50 + rand(0, 120) : this.cam - 50 - rand(0, 120), rand(YMIN + 10, YMAX - 10)), {
       d, hp: Math.round(d.hp * mult), mh: Math.round(d.hp * mult), face: side > 0 ? -1 : 1, st: 'walk',
-      cd: rand(0.8, 1.6), yoff: rand(-14, 14), wantMount: Math.random() < 0.4,
+      cd: rand(0.8, 1.6), yoff: rand(-14, 14), wantMount: !d.beast && Math.random() < 0.4, blocks: 0, turnT: 0,
     });
+    if (d.fly) { e.fly = true; e.z = d.fly; }
+    const hint = { shield: '방패병은 뒤에서 치거나 점프해서 때려!', bat: '박쥐는 점프해서 때리자!', wolf: '늑대는 달려들어! 옆으로 피해!' }[type];
+    if (hint && !this.hinted[type]) { this.hinted[type] = true; this.say(hint, 2.6); }
     if (type === 'thief') { e.tx = this.cam + rand(300, 800); e.ty = rand(YMIN, YMAX); }
     this.ents.push(e);
     return e;
@@ -151,7 +154,7 @@ export class Game {
       if (e.skip || e.held || (e.k === 'm' && e.rider)) continue;
       e.x += e.vx * dt;
       if (e.k !== 'x') e.y = clamp(e.y + e.vy * dt, YMIN, YMAX);
-      if (e.k !== 'x' && (e.z > 0 || e.vz > 0)) {
+      if (e.k !== 'x' && !e.fly && (e.z > 0 || e.vz > 0)) {
         e.vz -= G * dt; e.z += e.vz * dt;
         if (e.z <= 0) { e.z = 0; const v = e.vz; e.vz = 0; this.landed(e, v); }
       }
@@ -249,7 +252,7 @@ export class Game {
     const hpress = press & (BTN.L | BTN.R);
     if (hpress) {
       const d = hpress & BTN.R ? 1 : -1;
-      if (p.tapDir === d && this.time - p.tapT < 0.3) p.runDir = d;
+      if (p.tapDir === d && this.time - p.tapT < 0.35) p.runDir = d;
       p.tapDir = d; p.tapT = this.time;
     }
     if (inp & RUN && dx) p.runDir = dx;
@@ -357,7 +360,7 @@ export class Game {
 
   startAttack(p, step) {
     if (step === 2) {
-      const v = this.ents.find(e => e.k === 'e' && !e.d.boss && !e.ride && !e.dying && !e.held && ['walk', 'idle', 'hurt', 'wind'].includes(e.st) && e.z < 5 &&
+      const v = this.ents.find(e => e.k === 'e' && !e.d.boss && !e.d.beast && !e.ride && !e.dying && !e.held && ['walk', 'idle', 'hurt', 'wind'].includes(e.st) && e.z < 5 &&
         (e.x - p.x) * p.face > -4 && (e.x - p.x) * p.face < 44 && Math.abs(e.y - p.y) < 14);
       if (v) {
         p.st = 'throw'; p.t = 0; p.hold = v.id; p.combo = 2; p.comboT = 0;
@@ -454,9 +457,21 @@ export class Game {
   }
 
   damage(tg, dmg, src) {
+    if (tg.dying) return;
     tg.hp -= dmg;
-    if (src && src.k === 'p') this.scores[src.slot] += dmg * 10;
-    if (tg.hp <= 0) { tg.hp = 0; tg.dying = true; }
+    if (src && src.k === 'p') { this.scores[src.slot] += dmg * 10; tg.lastBy = src.slot; }
+    if (tg.hp <= 0) {
+      tg.hp = 0; tg.dying = true;
+      if (tg.k === 'e' && tg.type !== 'thief' && tg.lastBy !== undefined) this.kills[tg.lastBy]++;
+      return;
+    }
+    if (tg.k === 'e') { // 맞을수록 갑옷·투구가 떨어져 나감
+      const r = tg.hp / tg.mh, lv = r < 0.34 ? 2 : r < 0.67 ? 1 : 0;
+      if (lv > (tg.lv || 0)) {
+        tg.lv = lv; this.fx.push({ k: 'break', x: tg.x, y: tg.y, z: tg.z + (tg.d.boss ? 150 : 90), type: tg.type });
+        if (lv === 2 && tg.d.guard && !tg.shieldOff) { tg.shieldOff = true; this.say('방패가 부서졌다!', 1.4); }
+      }
+    }
   }
 
   hurt(tg, dmg, dir, knock, src) {
@@ -470,6 +485,15 @@ export class Game {
       if (tg.got >= 3) { tg.st = 'flee'; tg.t = 0; }
       return true;
     }
+    // 방패병: 앞에서 오는 땅 공격은 막음
+    if (tg.k === 'e' && tg.d.guard && !tg.shieldOff && !this.magicOn && src && src.k === 'p' && src.z < 30 &&
+        ['walk', 'idle'].includes(tg.st) && (src.x - tg.x) * tg.face > 0 && ['atk', 'dash', 'spin', 'matk'].includes(src.st)) {
+      tg.blocks++; src.hs = 0.08; tg.hs = 0.06;
+      this.fx.push({ k: 'block', x: tg.x + tg.face * 16, y: tg.y, z: 55 });
+      if (tg.blocks >= 6) { tg.shieldOff = true; tg.lv = Math.max(tg.lv || 0, 1); this.say('방패가 부서졌다!', 1.4); this.fx.push({ k: 'break', x: tg.x, y: tg.y, z: 60, type: 'shield' }); }
+      return true;
+    }
+    if (tg.k === 'e' && tg.d.fly) { knock = true; tg.fly = false; }
     // 협공: 다른 영웅이 반대쪽에서 1.2초 안에 때리면 1.6배
     if (tg.k === 'e' && src && src.k === 'p') {
       const pin = tg.pin;
@@ -484,7 +508,8 @@ export class Game {
     if (tg.ride) { this.dismount(tg); knock = true; }
     if (tg.dying) knock = true;
     tg.hs = knock ? 0.1 : 0.07; tg.fl = 0.1;
-    this.fx.push({ k: 'hit', x: tg.x, y: tg.y, z: tg.z + 50, big: knock ? 1 : 0, p: tg.k === 'p' ? 1 : 0, dir });
+    this.fx.push({ k: 'hit', x: tg.x, y: tg.y, z: tg.z + (tg.d && tg.d.fly ? 10 : 50), big: knock ? 1 : 0, p: tg.k === 'p' ? 1 : 0, dir, dmg,
+      w: src && src.k === 'p' && !this.magicOn ? HEROES[src.ch].rig : '', boss: tg.d && tg.d.boss ? 1 : 0 });
     const d = tg.d;
     if (d && d.boss && !tg.dying && (BUSY.includes(tg.st) || Math.random() < d.armor)) return true; // 보스는 잘 안 밀림
     if (knock) { tg.st = 'down'; tg.t = 0; tg.vz = 430; tg.z = Math.max(tg.z, 1); tg.vx = dir * (d && d.boss ? 120 : 230); tg.vy = 0; tg.face = -dir; tg.air = ''; }
@@ -513,10 +538,11 @@ export class Game {
     this.freeze = T_MAGIC;
     this.magic = { ch: p.ch, pots: p.pots, slot: p.slot };
     p.st = 'magic'; p.t = 0; p.pots = 0;
-    this.fx.push({ k: 'magic', ch: p.ch, pots: this.magic.pots });
+    this.fx.push({ k: 'magic', ch: p.ch, pots: this.magic.pots, x: p.x, y: p.y });
   }
   applyMagic() {
     const m = this.magic, dmg = Math.round((6 + 9 * m.pots) * HEROES[m.ch].mag);
+    this.magicOn = true;
     const src = this.ents.find(e => e.k === 'p' && e.slot === m.slot);
     for (const e of this.ents) {
       if (e.k === 'p' && e.st === 'magic') { e.st = 'idle'; e.t = 0; e.inv = 0.5; }
@@ -528,7 +554,7 @@ export class Game {
       this.fx.push({ k: 'mhit', ch: m.ch, x: e.x, y: e.y });
       this.hurt(e, e.d.boss ? Math.round(dmg * 0.7) : dmg, e.x > (src ? src.x : this.cam + W / 2) ? 1 : -1, true, src);
     }
-    this.magic = null;
+    this.magic = null; this.magicOn = false;
     this.fx.push({ k: 'boom', ch: m.ch });
   }
 
@@ -561,10 +587,37 @@ export class Game {
           if (r < 0.22) this.dropItem(e.x, e.y, 'pot'); else if (r < 0.34) this.dropItem(e.x, e.y, 'meat');
         }
         return;
-      case 'getup': e.vx = e.vy = 0; if (e.t > T_GETUP) { e.st = 'walk'; e.t = 0; e.inv = 0.4; e.cd = Math.max(e.cd, 0.5); } return;
+      case 'getup': e.vx = e.vy = 0; if (e.t > T_GETUP) { e.st = d.fly ? 'rise' : 'walk'; e.t = 0; e.inv = 0.4; e.cd = Math.max(e.cd, 0.8); if (d.fly) e.fly = true; } return;
+      // 늑대 돌진 물기
+      case 'dash':
+        e.vx = e.face * 520; e.vy = 0;
+        this.meleeHit(e, 34, d.dmg, false, 'front');
+        if (e.t > 0.42) { e.st = 'walk'; e.t = 0; e.vx = 0; e.cd = rand(...d.cd); }
+        return;
+      // 박쥐: 내리꽂기 → 다시 올라가기
+      case 'dive': {
+        const u = Math.min(1, e.t / 0.38);
+        e.z = d.fly + (16 - d.fly) * u;
+        e.vx = e.face * 300; e.vy = Math.sign(e.ty - e.y) * Math.min(160, Math.abs(e.ty - e.y) * 8);
+        if (e.z < 50) this.meleeHit(e, 26, d.dmg, false, 'front');
+        if (e.t > 0.45) { e.st = 'rise'; e.t = 0; }
+        return;
+      }
+      case 'rise':
+        e.fly = true; e.vx *= 0.92; e.vy = 0;
+        e.z = Math.min(d.fly, e.z + 150 * 0.0167 * 60 * dt);
+        if (e.z >= d.fly - 1) { e.st = 'walk'; e.t = 0; e.cd = rand(...d.cd); }
+        return;
       case 'hurt': e.vx *= 0.8; if (e.t > 0.32) { e.st = 'walk'; e.t = 0; e.cd = Math.max(e.cd, 0.35); } return;
       case 'matk': this.mountAttack(e, mount, dt); return;
-      case 'wind': e.vx = e.vy = 0; if (e.t > d.wind) { e.st = 'atk'; e.t = 0; e.hits.clear(); this.fx.push({ k: 'eswing' }); } return;
+      case 'wind':
+        e.vx = e.vy = 0;
+        if (e.t > d.wind) {
+          e.st = e.type === 'wolf' ? 'dash' : e.type === 'bat' ? 'dive' : 'atk'; e.t = 0; e.hits.clear();
+          if (e.type === 'bat') { const tg = this.nearestPlayer(e); e.ty = tg ? tg.y : e.y; if (tg) e.face = tg.x > e.x ? 1 : -1; }
+          this.fx.push({ k: e.type === 'wolf' ? 'growl' : e.type === 'bat' ? 'screech' : 'eswing' });
+        }
+        return;
       case 'atk':
         e.vx = e.vy = 0;
         if (e.t > 0.06 && e.t < 0.2) this.meleeHit(e, d.reach, d.dmg, d.boss, 'front');
@@ -594,7 +647,7 @@ export class Game {
     if (d.boss && !e.s2 && e.hp < e.mh * 0.3) { e.s2 = true; this.summon(e); }
 
     // 빈 탈것을 노림
-    if (!mount && (!d.boss || e.type === 'orcR') && (e.wantMount || e.type === 'orcR')) {
+    if (!mount && !d.beast && (!d.boss || e.type === 'orcR') && (e.wantMount || e.type === 'orcR')) {
       const m = this.ents.find(o => o.k === 'm' && !o.rider && o.cool <= 0 && Math.abs(o.x - e.x) < 220);
       if (m) {
         e.face = m.x > e.x ? 1 : -1;
@@ -608,7 +661,9 @@ export class Game {
     const tg = this.nearestPlayer(e);
     if (!tg) { e.vx = e.vy = 0; e.st = 'idle'; return; }
     if (e.st === 'idle') e.st = 'walk';
-    const reach = mount ? (mount.type === 'drake' ? 130 : mount.type === 'bird' ? 90 : 60) : d.reach;
+    if (d.fly && !e.fly) { e.st = 'rise'; e.t = 0; return; }
+    if (d.fly) e.z = d.fly + Math.sin(this.time * 5 + e.id) * 6;
+    const reach = mount ? (mount.type === 'drake' ? 130 : mount.type === 'bird' ? 90 : 60) : e.type === 'wolf' ? 240 : e.type === 'bat' ? 120 : d.reach;
     const side = Math.sign(e.x - tg.x) || 1;
     const tx = tg.x + side * (reach * 0.7 + 8);
     const ddx = tx - e.x, ddy = tg.y + (Math.abs(tg.x - e.x) > 180 ? e.yoff : 0) - e.y;
@@ -616,7 +671,10 @@ export class Game {
     e.vx = Math.abs(ddx) > 6 ? Math.sign(ddx) * spd : 0;
     e.vy = Math.abs(ddy) > 4 ? Math.sign(ddy) * spd * 0.6 : 0;
     for (const o of this.ents) if (o !== e && o.k === 'e' && Math.abs(o.x - e.x) < 26 && Math.abs(o.y - e.y) < 14) e.vy += (e.y < o.y ? -1 : 1) * 40;
-    e.face = tg.x > e.x ? 1 : -1;
+    if (d.guard && !e.shieldOff) { // 방패병은 천천히 돌아섬 → 뒤로 돌아가면 빈틈
+      e.turnT -= dt;
+      if (e.turnT <= 0 && (tg.x > e.x ? 1 : -1) !== e.face) { e.face = -e.face; e.turnT = 1.1; }
+    } else e.face = tg.x > e.x ? 1 : -1;
     const adx = Math.abs(tg.x - e.x), ady = Math.abs(tg.y - e.y);
     const maxAtk = Math.min(3, 1 + this.nPlayers());
     if (e.cd > 0) return;
@@ -626,6 +684,8 @@ export class Game {
       if (ok && (d.boss || this.attackers() < maxAtk)) this.startMountAtk(e, mount);
       return;
     }
+    if (e.type === 'wolf') { if (adx > 110 && adx < 320 && ady < 14 && this.attackers() < maxAtk + 1) { e.st = 'wind'; e.t = 0; } return; }
+    if (e.type === 'bat') { if (adx < 170 && ady < 40 && this.attackers() < maxAtk + 1) { e.st = 'wind'; e.t = 0; } return; }
     if (e.type === 'troll' && Math.random() < 0.012) { e.st = 'pound'; e.t = 0; return; }
     if (e.type === 'general') {
       if (adx > 220 && ady < 16 && Math.random() < 0.03) { e.st = 'cwind'; e.t = 0; return; }
@@ -641,7 +701,7 @@ export class Game {
   summon(boss) {
     this.say('부하들아, 나와라!', 1.8);
     this.fx.push({ k: 'roar' });
-    const t = boss.type === 'general' ? ['orc', 'goblinR'] : ['goblin', 'goblin'];
+    const t = boss.type === 'general' ? ['shield', 'bat'] : boss.type === 'troll' ? ['wolf', 'goblin'] : ['goblin', 'goblin'];
     this.spawnEnemy(t[0], 1); this.spawnEnemy(t[1], -1);
     if (this.nPlayers() > 2) this.spawnEnemy('goblinR', 1);
   }
@@ -688,9 +748,9 @@ export class Game {
     const E = this.ents.map(e => [
       e.id, e.k, e.type, Math.round(e.x), Math.round(e.y), Math.round(e.z), e.face, e.st, Math.round(e.t * 100),
       e.inv > 0 ? 1 : 0, e.k === 'p' ? e.slot : -1, Math.round(e.hp), e.mh, e.combo, e.air, e.fl > 0 ? 1 : 0, e.aux | 0,
-      Math.round((e.airT || 0) * 100), e.ride || e.rider || 0,
+      Math.round((e.airT || 0) * 100), e.ride || e.rider || 0, e.shieldOff ? 1 : 0,
     ]);
-    const P = this.players().map(p => [p.slot, p.ch, Math.round(p.hp), p.mh, p.pots, this.scores[p.slot], p.st === 'dead' ? 1 : 0]);
+    const P = this.players().map(p => [p.slot, p.ch, Math.round(p.hp), p.mh, p.pots, this.scores[p.slot], p.st === 'dead' ? 1 : 0, this.kills[p.slot]]);
     let boss = 0;
     if (this.bossWave && this.phase === 'play') {
       const bs = this.ents.filter(e => e.k === 'e' && e.isBoss);
