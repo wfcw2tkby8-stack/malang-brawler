@@ -18,12 +18,12 @@ export const CREDITS = {
 export const HEROES = [
   { name: '기사', title: '대검의 기사', rig: 'knight', desc: '대검 · 모든 게 고른 만능형',
     speed: 190, dmg: 1.0, reach: 1.0, atk: 1.0, jump: 640, hp: 100, mag: 1.0, magic: '천둥 검', bars: [3, 3, 3, 3] },
-  { name: '바위', title: '쌍도끼 산사람', rig: 'barb', desc: '쌍도끼 · 느리지만 한 방이 셈',
-    speed: 168, dmg: 1.35, reach: 0.85, atk: 1.15, jump: 600, hp: 125, mag: 0.9, magic: '대지 가르기', bars: [5, 2, 2, 2] },
+  { name: '바위', title: '맨주먹 장사', rig: 'barb', desc: '맨손 · 주먹 연타, 잡으면 메치기',
+    speed: 175, dmg: 1.2, reach: 0.8, atk: 0.85, jump: 600, hp: 125, mag: 0.9, magic: '대지 가르기', bars: [5, 3, 1, 2] },
   { name: '리나', title: '창의 여전사', rig: 'amaz', desc: '긴 창 · 빠르고 멀리 찌름',
     speed: 218, dmg: 0.85, reach: 1.25, atk: 0.85, jump: 730, hp: 90, mag: 1.0, magic: '불새의 춤', bars: [2, 5, 5, 3] },
-  { name: '노을', title: '별의 마법사', rig: 'mage', desc: '지팡이 · 약하지만 마법이 최강',
-    speed: 182, dmg: 0.7, reach: 0.85, atk: 0.95, jump: 640, hp: 85, mag: 1.6, magic: '별똥별 비', bars: [1, 3, 2, 5] },
+  { name: '노을', title: '별의 마법사', rig: 'mage', desc: '모든 공격이 마법 · 멀리서 쏘기',
+    speed: 182, dmg: 0.85, reach: 1.0, atk: 0.95, jump: 640, hp: 85, mag: 1.6, magic: '별똥별 비', bars: [2, 3, 5, 5] },
 ];
 export const BAR_NAMES = ['힘', '속도', '사거리', '마법'];
 
@@ -71,24 +71,25 @@ export const STAGES = [
       [1700, 400, 'crate', 'gem'], [2150, 470, 'barrel', 'bomb'], [2250, 390, 'crate', 'meat']],
     waves: [
       { at: 0, list: ['goblin', 'goblin', 'goblin'] },
-      { at: 600, list: ['goblin', 'wolf', 'thief'] },
+      { at: 600, list: ['goblin', 'goblin', 'goblinR', 'thief'], drop: true },
       { at: 1200, list: ['goblin@bird', 'wolf', 'wolf'] },
-      { at: 1850, list: ['goblin', 'goblinR', 'orc', 'thief'] },
+      { at: 1850, list: ['orcR', 'goblin', 'goblinR', 'thief'], mid: '오크 대장' },
       { at: 2340, list: ['troll', 'wolf', 'goblin'], boss: 'troll' },
     ] },
-  { name: '2장 · 붉은 바위 협곡', bg: 'canyon', len: 3600, music: 1,
+  { name: '2장 · 붉은 바위 협곡', bg: 'canyon', len: 12000, music: 1,
     story: '트롤을 물리친 용사들. 대장군의 성으로 가려면 붉은 바위 협곡을 지나야 한다.',
     props: [[300, 460, 'barrel', 'xbow'], [520, 390, 'crate', 'apple'], [1150, 470, 'crate', 'bomb'], [1300, 380, 'barrel', 'bread'],
-      [1880, 420, 'crate', 'hammer'], [2450, 470, 'barrel', 'roast'], [2550, 380, 'crate', 'gem']],
+      [10700, 420, 'crate', 'hammer'], [10850, 470, 'barrel', 'roast'], [10950, 380, 'crate', 'gem']],
     waves: [
       { at: 0, list: ['goblin@drake', 'bat', 'goblinR'] },
-      { at: 700, list: ['orc', 'shield', 'thief'] },
-      { at: 1400, list: ['goblin@boar', 'bat', 'bat', 'orc'] },
-      { at: 2100, list: ['goblinR', 'shield', 'wolf', 'thief'] },
-      { at: 2640, list: ['orcR@boar', 'orcR@boar'], boss: 'orcR' },
+      { at: 700, list: ['orc', 'shield', 'thief'], rocks: true },
+      { at: 1400, car: 8400 },
+      { at: 10500, list: ['goblinR', 'shield', 'wolf', 'thief'] },
+      { at: 11040, list: ['orcR@boar', 'orcR@boar'], boss: 'orcR' },
     ] },
   { name: '3장 · 얼어붙은 고개', bg: 'snow', len: 3600, music: 3,
     story: '협곡을 지나니 눈보라 치는 산 고개. 성으로 가는 길을 서리 거인이 막고 있다!',
+    ice: [[1250, 2050], [2600, 3150]],
     props: [[320, 400, 'crate', 'bomb'], [560, 480, 'barrel', 'apple'], [1100, 390, 'crate', 'hammer'], [1250, 470, 'barrel', 'bread'],
       [1800, 400, 'barrel', 'xbow'], [2000, 480, 'crate', 'gem'], [2450, 400, 'crate', 'meat'], [2560, 470, 'barrel', 'bomb']],
     waves: [
@@ -99,7 +100,7 @@ export const STAGES = [
       { at: 2640, list: ['frost', 'wolf', 'goblinR'], boss: 'frost' },
     ] },
   { name: '4장 · 검은 성', bg: 'castle', len: 3600, music: 2,
-    story: '드디어 검은 성. 어둠의 대장군이 기다리고 있다!',
+    story: '드디어 검은 성. 대장군은 높은 탑 꼭대기에서 기다리고 있다!',
     props: [[300, 470, 'barrel', 'hammer'], [540, 390, 'crate', 'bread'], [1150, 400, 'barrel', 'xbow'], [1300, 480, 'crate', 'apple'],
       [1850, 390, 'crate', 'bomb'], [2000, 470, 'barrel', 'gem'], [2450, 400, 'crate', 'roast'], [2580, 480, 'barrel', 'bomb']],
     waves: [
@@ -107,6 +108,7 @@ export const STAGES = [
       { at: 700, list: ['orc@drake', 'shield', 'goblinR', 'thief'] },
       { at: 1400, list: ['wolf', 'wolf', 'orc', 'bat'] },
       { at: 2100, list: ['goblinR@boar', 'shield', 'shield', 'thief'] },
+      { at: 2640, lift: [['bat', 'goblinR', 'goblin'], ['orc', 'bat', 'goblinR'], ['shield', 'orc', 'bat', 'goblin']] },
       { at: 2640, list: ['general', 'orc', 'shield'], boss: 'general' },
     ] },
 ];

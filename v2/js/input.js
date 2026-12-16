@@ -30,11 +30,12 @@ export function initInput(isTyping) {
     const k = len > max ? max / len : 1;
     knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
     let b = 0;
-    if (len > 16) {
+    if (len > 12) {
       const a = Math.atan2(dy, dx);
       const c = Math.cos(a), s = Math.sin(a);
-      if (c > 0.38) b |= BTN.R; if (c < -0.38) b |= BTN.L;
-      if (s > 0.38) b |= BTN.D; if (s < -0.38) b |= BTN.U;
+      // 대각선 구간을 넓게(각 방향 약 ±72°) — 비스듬히 밀어도 위아래가 잘 먹게
+      if (c > 0.3) b |= BTN.R; if (c < -0.3) b |= BTN.L;
+      if (s > 0.3) b |= BTN.D; if (s < -0.3) b |= BTN.U;
       // 달리기: 같은 방향으로 두 번 톡톡 밀기 (게임 쪽 두 번 누르기 판정을 그대로 씀)
     }
     touch = (touch & ~(BTN.L | BTN.R | BTN.U | BTN.D | 128)) | b;

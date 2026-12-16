@@ -16,6 +16,10 @@ let peer = null, hostConn = null, roomCode = '';
 let mySlot = 0;
 let game = null;
 let lobby = { slots: emptySlots(), started: false };
+// 깬 스테이지 기억 (이 기기에)
+const BEST_KEY = 'malang-v2-best';
+let best = +(localStorage.getItem(BEST_KEY) || 0), startStage = 0;
+function saveBest(n) { if (n > best) { best = Math.min(n, STAGES.length - 1); try { localStorage.setItem(BEST_KEY, best); } catch (e) {} } }
 let pendingFx = [];
 let snaps = [], clockOff = null, lastSend = 0, lastBits = -1;
 
@@ -86,6 +90,16 @@ function renderLobby() {
   $('btn-start').style.display = iAmHost ? '' : 'none';
   $('btn-start').disabled = lobby.slots[0].ch == null;
   $('btn-start').textContent = lobby.started ? '게임으로 돌아가기' : '시작!';
+  const sg = $('stages'); sg.innerHTML = '';
+  if (iAmHost && !lobby.started && best > 0) {
+    sg.append('어디서 시작할까? ');
+    STAGES.forEach((S, i) => {
+      const b = document.createElement('button'); b.textContent = `${i + 1}장`; b.disabled = i > best;
+      b.className = i === startStage ? 'sel' : ''; b.title = S.name || '';
+      b.onclick = () => { startStage = i; renderLobby(); };
+      sg.append(b);
+    });
+  }
 }
 // 캐릭터가 하나뿐이면 들어오자마자 자동으로 고름
 function autoPick() { if (HEROES.length === 1) pick(0); }
@@ -157,14 +171,14 @@ function hostStart() {
   if (!lobby.started) {
     lobby.started = true;
     game.slots = lobby.slots.map(s => (s.on ? s.ch : null));
-    game.reset();
+    game.reset(Math.min(startStage, best));
   }
   broadcastLobby();
   enterGame();
 }
 function restart() {
   game.slots = lobby.slots.map(s => (s.on ? s.ch : null));
-  game.reset(); setTrack(0);
+  game.reset(Math.min(startStage, best)); setTrack(0);
   $('clear-panel').classList.remove('on');
 }
 
@@ -264,6 +278,7 @@ function frame(now) {
   drawScene(ctx, v, fxs, { now: now / 1000, mySlot, code: mode === 'host' ? roomCode : '' });
   $('clear-panel').classList.toggle('on', v.ph === 'ending' && v.pt > 12 && mode !== 'client');
   setTrack(v.ph === 'ending' ? 'end' : v.b ? 'boss' : STAGES[v.sg || 0].music);
+  if (v.ph === 'stageclear') saveBest((v.sg || 0) + 1);
 }
 function broadcastSnap() {
   const s = game.snapshot();

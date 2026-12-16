@@ -39,6 +39,10 @@
   .slot { background: rgba(18,13,22,.35); border: 3px dashed; border-radius: 14px; padding: 8px 14px; font-size: 20px; min-width: 150px; text-align: center; opacity: .6; }
   .slot.on { background: rgba(18,13,22,.75); border-style: solid; opacity: 1; }
   .slot span { color: #fff; border-radius: 8px; padding: 0 8px; margin-right: 6px; }
+  #stages { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; margin: 10px 0 2px; font-size: 18px; }
+  #stages button { font-family: inherit; font-size: 18px; padding: 6px 12px; background: #2c2238; color: #f6e8d0; border: 3px solid #120d16; border-radius: 4px; }
+  #stages button.sel { background: #c8503a; border-color: #ffe14a; }
+  #stages button:disabled { opacity: .35; }
   #chars { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
   .card { position: relative; font-family: inherit; width: 170px; background: #2c2238; border: 4px solid #120d16; border-radius: 4px; padding: 8px;
     display: flex; flex-direction: column; align-items: center; cursor: pointer; box-shadow: 0 5px 0 #120d16; color: #f0e6d8; }
@@ -115,6 +119,7 @@
   <div id="slots"></div>
   <h2>캐릭터 고르기</h2>
   <div id="chars"></div>
+  <div id="stages"></div>
   <button id="btn-start" class="big main">시작!</button>
   <p id="lobby-msg"></p>
   <button id="btn-back2" class="big" style="min-width:200px;font-size:20px;padding:8px 20px">← 처음으로</button>

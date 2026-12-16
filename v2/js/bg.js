@@ -325,7 +325,7 @@ function snowRock() {
     c.fillStyle = '#1e2638'; c.fillRect(6, 6, 24, 4); c.fillStyle = '#f0f8ff'; c.fillRect(7, 5, 22, 4); c.fillStyle = '#c8daf0'; c.fillRect(8, 8, 20, 1);
   });
 }
-function snow(g, cam, end, now) {
+function snow(g, cam, end, now, opt) {
   const c = cam / PX;
   const bh = Math.floor(GY / SSKY.length);
   for (let i = 0; i < SSKY.length; i++) {
@@ -381,6 +381,21 @@ function snow(g, cam, end, now) {
   // 수레바퀴 자국
   g.fillStyle = '#a8bcd8'; g.fillRect(0, PT + 22, LW, 2); g.fillRect(0, PT + 40, LW, 2);
   g.fillStyle = '#e8f0fa'; g.fillRect(0, PT, LW, 1);
+  // 얼음판
+  for (const [a, b] of (opt.ice || [])) {
+    const x0 = Math.round(a / PX - c), x1 = Math.round(b / PX - c);
+    if (x1 < -10 || x0 > LW + 10) continue;
+    g.fillStyle = '#6a8ec0'; g.fillRect(x0, PT + 3, x1 - x0, PB - PT - 5);
+    g.fillStyle = '#9cc8f0'; g.fillRect(x0 + 2, PT + 4, x1 - x0 - 4, PB - PT - 8);
+    g.fillStyle = '#b8e0ff'; g.fillRect(x0 + 4, PT + 6, x1 - x0 - 8, PB - PT - 14);
+    for (let i = 0; i < (x1 - x0) / 26; i++) { // 반짝이는 줄
+      const xx = x0 + 10 + i * 26 + Math.floor(hash(i + a) * 8), yy = PT + 10 + Math.floor(hash(i * 3 + a) * (PB - PT - 26));
+      g.fillStyle = '#ffffff'; g.fillRect(xx, yy, 10, 1); g.fillRect(xx + 3, yy + 2, 6, 1);
+      g.fillStyle = '#7aa6d6'; g.fillRect(xx + 12, yy + 6, 7, 1);
+    }
+    const sh = Math.floor((now * 60) % (x1 - x0 + 60)) - 30; // 미끄러지는 빛
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x0 + sh, PT + 6, 6, PB - PT - 14);
+  }
   // 앞 눈더미
   g.fillStyle = '#8aa4c8'; g.fillRect(0, PB, LW, LH - PB);
   for (let i = Math.floor(c * 1.2 / 22); i < (c * 1.2 + LW) / 22 + 1; i++) {
@@ -407,10 +422,69 @@ function snow(g, cam, end, now) {
 }
 
 export const GROUND = { GY, PT, PB };
-export function drawBG(gg, kind, cam, end, now) {
+// ───────────────────────── 탑 승강기 (위로 올라가는 굴뚝 같은 탑 안)
+const PL = Math.round(150 / PX), PR = LW - PL; // 발판 양 끝
+function liftShaft(g, now, lt) {
+  const off = (lt * 70 + Math.min(lt, 1) * 0) % 16; // 벽이 아래로 흘러감 = 우리가 올라감
+  g.fillStyle = '#100c18'; g.fillRect(0, 0, LW, LH);
+  const bw = 18, bh2 = 8;
+  for (let row = -1; row * bh2 < LH + 8; row++) {
+    const y = Math.round(row * bh2 + (lt * 70) % (bh2 * 2)), off2 = ((row + 100) % 2) * 9;
+    for (let i = -1; i < LW / bw + 1; i++) {
+      const x = i * bw + off2, hh = hash(i * 7 + row * 13);
+      g.fillStyle = hh > 0.85 ? '#2e2840' : hh > 0.4 ? '#262036' : '#211b30';
+      g.fillRect(x + 1, y + 1, bw - 1, bh2 - 1); g.fillStyle = '#342e48'; g.fillRect(x + 1, y + 1, bw - 1, 1);
+    }
+  }
+  // 지나가는 횃불 · 창살 창
+  for (let k = 0; k < 3; k++) {
+    const y = Math.round(((lt * 70 + k * 90) % 270) - 40);
+    torch(g, k % 2 ? 30 : LW - 30, y, now, k);
+    const wx = k % 2 ? LW - 70 : 50; g.fillStyle = '#08060c'; g.fillRect(wx, y - 10, 16, 22); g.fillStyle = '#3a3450'; for (let j = 0; j < 4; j++) g.fillRect(wx + 1 + j * 4, y - 10, 1, 22);
+  }
+  // 양옆 어둠(낭떠러지)
+  const grd = g.createLinearGradient(0, 0, PL, 0); grd.addColorStop(0, 'rgba(0,0,0,0.75)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, PL, LH);
+  const grd2 = g.createLinearGradient(PR, 0, LW, 0); grd2.addColorStop(0, 'rgba(0,0,0,0)'); grd2.addColorStop(1, 'rgba(0,0,0,0.75)');
+  g.fillStyle = grd2; g.fillRect(PR, 0, LW - PR, LH);
+  // 쇠사슬
+  for (const x of [PL + 6, PR - 8]) for (let y = (Math.floor(lt * 70) % 8) - 8; y < GY + 10; y += 8) { g.fillStyle = '#5a5a6a'; g.fillRect(x, y, 3, 5); g.fillStyle = '#9a9aac'; g.fillRect(x, y, 1, 4); }
+  // 나무 발판
+  g.fillStyle = '#120d16'; g.fillRect(PL - 2, GY + 2, PR - PL + 4, LH - GY);
+  for (let y = GY + 4; y < LH - 6; y += 9) { g.fillStyle = '#5a3a22'; g.fillRect(PL, y, PR - PL, 8); g.fillStyle = '#7a5232'; g.fillRect(PL, y, PR - PL, 2); for (let x = PL + 20 + (y % 18); x < PR; x += 38) { g.fillStyle = '#3a2416'; g.fillRect(x, y, 1, 8); } }
+  g.fillStyle = '#6a6a7a'; g.fillRect(PL - 2, GY + 2, PR - PL + 4, 3); g.fillRect(PL - 2, LH - 8, PR - PL + 4, 3);
+  for (const x of [PL - 2, PR - 2]) { g.fillStyle = '#4a4a5a'; g.fillRect(x, GY + 2, 4, LH - GY); g.fillStyle = '#c8a040'; for (let y = GY + 8; y < LH - 8; y += 14) g.fillRect(x + 1, y, 2, 2); }
+  // 바람에 날리는 먼지(아래로)
+  for (let i = 0; i < 18; i++) { const x = Math.floor(hash(i) * LW), y = Math.floor((hash(i + 4) * LH + lt * 160) % LH); g.fillStyle = 'rgba(200,190,230,0.35)'; g.fillRect(x, y, 1, 3); }
+}
+// ───────────────────────── 탑 꼭대기 (밤하늘 옥상)
+function roof(g, cam, now) {
+  for (let i = 0; i < 8; i++) { g.fillStyle = ['#0a0818', '#120e26', '#1a1432', '#22193e', '#2c1f48', '#3a2654', '#4a2e5c', '#5a3662'][i]; g.fillRect(0, i * 10, LW, 10); }
+  g.fillStyle = '#5a3662'; g.fillRect(0, 80, LW, GY);
+  for (let i = 0; i < 50; i++) { g.fillStyle = hash(i) > 0.7 ? '#ffffff' : '#9a8ac8'; g.fillRect(Math.floor(hash(i + 1) * LW), Math.floor(hash(i + 2) * 70), 1, 1); }
+  disc(g, LW - 70, 30, 17, '#f0e8c8'); disc(g, LW - 64, 26, 15, '#2c1f48'); // 초승달
+  // 멀리 보이는 성벽 · 산
+  g.fillStyle = '#1c1430'; for (let x = 0; x < LW; x += 4) { const h = 20 + Math.sin(x * 0.03) * 10 + hash(x) * 4; g.fillRect(x, GY - h, 4, h + 6); }
+  g.fillStyle = '#140e22'; for (let i = 0; i < 5; i++) { const x = 20 + i * 80, h = 34 + (i % 2) * 14; g.fillRect(x, GY - h, 14, h); for (let k = 0; k < 3; k++) g.fillRect(x - 2 + k * 6, GY - h - 4, 4, 4); }
+  // 깃발
+  const fx = Math.round(LW / 2 - 4); g.fillStyle = '#3a3450'; g.fillRect(fx, GY - 70, 2, 70);
+  for (let i = 0; i < 18; i++) { g.fillStyle = i % 6 < 3 ? '#8a2230' : '#5a1420'; g.fillRect(fx + 2 + i, GY - 68 + Math.round(Math.sin(now * 6 - i * 0.5) * 2), 1, 12); }
+  // 흉벽(뒤)
+  g.fillStyle = '#120d16'; g.fillRect(0, GY - 12, LW, 18);
+  for (let x = 0; x < LW; x += 16) { g.fillStyle = '#4c4462'; g.fillRect(x + 1, GY - 11, 14, 16); g.fillStyle = '#6a6080'; g.fillRect(x + 1, GY - 11, 14, 2); if ((x / 16) % 2 === 0) { g.fillStyle = '#4c4462'; g.fillRect(x + 1, GY - 19, 14, 8); g.fillStyle = '#6a6080'; g.fillRect(x + 1, GY - 19, 14, 2); } }
+  // 옥상 바닥
+  const c = cam / PX, tw = 22, th2 = 10;
+  for (let row = 0; row * th2 < LH - GY - 6; row++) for (let i = Math.floor(c / tw) - 1; i < (c + LW) / tw + 1; i++) {
+    const x = Math.round(i * tw - c + (row % 2) * 11), y = GY + 6 + row * th2;
+    g.fillStyle = hash(i + row * 9) > 0.5 ? '#3c3550' : '#342e46'; g.fillRect(x, y, tw - 1, th2 - 1); g.fillStyle = '#4c4462'; g.fillRect(x, y, tw - 1, 1);
+  }
+  g.fillStyle = '#120d16'; g.fillRect(0, GY + 4, LW, 2);
+}
+
+export function drawBG(gg, kind, cam, end, now, opt = {}) {
   g = gg;
   if (kind === 'canyon') canyon(g, cam, end, now);
-  else if (kind === 'snow') snow(g, cam, end, now);
-  else if (kind === 'castle') castle(g, cam, end, now);
+  else if (kind === 'snow') snow(g, cam, end, now, opt);
+  else if (kind === 'castle') { if (opt.lift === 1) liftShaft(g, now, opt.lt || 0); else if (opt.lift === 2) roof(g, cam, now); else castle(g, cam, end, now); }
   else forest(g, cam, end, now);
 }

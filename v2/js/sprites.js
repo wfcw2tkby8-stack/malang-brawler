@@ -155,33 +155,32 @@ const axe = (big) => ({ w: big ? 17 : 14, h: big ? 38 : 33, px: 4, py: 4, layers
   { c: 'iron', s: big ? [['p', [5, 20, 13, 15, 16, 24, 14, 34, 5, 30]], ['p', [3, 23, 0, 26, 3, 29]]] : [['p', [5, 18, 11, 14, 13, 22, 11, 30, 5, 27]], ['p', [3, 21, 0, 23, 3, 26]]] },
 ], det: big ? [[6, 21, 1, 8, 'iron.0'], [3, 2, 3, 1, 'leather.1'], [3, 5, 3, 1, 'leather.1']] : [[6, 19, 1, 7, 'iron.0'], [3, 2, 3, 1, 'leather.1'], [3, 5, 3, 1, 'leather.1']] });
 
-const BARB = {
+const BARB = { // 맨주먹 장사: 머리띠 · 맨몸 근육 · 큰 주먹
   head: { w: 17, h: 19, px: 6, py: 18, layers: [
-    { c: 'horn', s: [['p', [1, 8, 0, 1, 2, 0, 5, 6]], ['p', [12, 6, 15, 0, 16, 1, 15, 8]]] },
-    { c: 'skin', s: [['e', 8.5, 12, 5.5, 5.5]] },
-    { c: 'iron', s: [['e', 8.5, 8, 6.5, 4.5], ['r', 2, 8, 13, 2]] },
-    { c: 'beard', s: [['p', [6, 13, 15, 12, 15, 16, 11, 19, 7, 17]], ['p', [2, 10, 5, 10, 5, 15, 3, 14]]] },
-  ], det: [[11, 11, 2, 1, 'eye'], [12, 11, 1, 1, OUT], [10, 10, 4, 1, 'beard.2'], [5, 6, 1, 1, 'iron.0'], [9, 5, 1, 1, 'iron.0'], [12, 15, 2, 1, 'beard.2']] },
-  torso: { w: 18, h: 21, px: 7, py: 20, layers: [
+    { c: 'beard', s: [['p', [3, 9, 2, 3, 5, 5, 6, 1, 9, 4, 11, 0, 12, 5, 15, 3, 14, 9]]] },
+    { c: 'skin', s: [['e', 8.5, 11.5, 5.5, 5.5]] },
+    { c: 'cape', s: [['r', 3, 7, 12, 3], ['p', [3, 8, 0, 11, 0, 14, 3, 10]]] },
+    { c: 'beard', s: [['p', [6, 14, 14, 13, 14, 16, 11, 18, 7, 17]]] },
+  ], det: [[11, 11, 2, 1, 'eye'], [12, 11, 1, 1, OUT], [10, 10, 4, 1, 'beard.2'], [12, 15, 2, 1, 'beard.2'], [5, 8, 8, 1, 'cape.0']] },
+  torso: { w: 19, h: 21, px: 7, py: 20, layers: [
     { c: 'fur', s: [['p', [3, 16, 13, 16, 15, 21, 1, 21]]] },
-    { c: 'skin', s: [['p', [3, 3, 12, 2, 16, 6, 16, 12, 13, 16, 4, 16, 2, 9]]] },
-    { c: 'fur', s: [['p', [3, 2, 7, 2, 15, 12, 13, 15]]] },
+    { c: 'skin', s: [['p', [2, 3, 13, 1, 18, 5, 17, 12, 13, 16, 4, 16, 1, 9]]] },
     { c: 'leather', s: [['r', 3, 14, 11, 3]] },
-    { c: 'cape', s: [['p', [6, 16, 12, 16, 11, 21, 7, 21]]] },
-  ], det: [[8, 15, 2, 1, 'gold.0'], [5, 11, 4, 1, 'skin.2'], [4, 8, 1, 3, 'skin.2'], [5, 4, 1, 1, 'fur.2'], [9, 7, 1, 1, 'fur.2'], [12, 11, 1, 1, 'fur.2']] },
-  ua: { w: 10, h: 12, px: 4, py: 2, layers: [
-    { c: 'skin', s: [['r', 2, 3, 6, 8]] },
-    { c: 'fur', s: [['e', 5, 3, 4.5, 3.5]] },
-  ], det: [[2, 9, 6, 1, 'leather.1']] },
-  fa: { w: 9, h: 11, px: 4, py: 1, layers: [
-    { c: 'skin', s: [['r', 2, 0, 6, 6], ['e', 4.5, 8, 3.2, 2.8]] },
-    { c: 'leather', s: [['r', 2, 2, 6, 3]] },
-  ], det: [[2, 3, 6, 1, 'gold.1']] },
+  ], det: [[8, 15, 2, 1, 'gold.0'], [5, 6, 5, 1, 'skin.2'], [11, 6, 4, 1, 'skin.2'], [9, 7, 1, 2, 'skin.2'],
+    [7, 9, 1, 1, 'skin.2'], [10, 9, 1, 1, 'skin.2'], [7, 11, 1, 1, 'skin.2'], [10, 11, 1, 1, 'skin.2'], [4, 4, 3, 1, 'skin.0'], [12, 3, 3, 1, 'skin.0']] },
+  ua: { w: 11, h: 12, px: 5, py: 2, layers: [
+    { c: 'skin', s: [['e', 5.5, 4.5, 5, 4.5], ['r', 2, 4, 7, 7]] },
+  ], det: [[3, 2, 3, 1, 'skin.0'], [2, 9, 7, 1, 'gold.1']] },
+  fa: { w: 11, h: 13, px: 5, py: 1, layers: [
+    { c: 'skin', s: [['r', 3, 0, 6, 6]] },
+    { c: 'gold', s: [['r', 2, 4, 8, 3]] },
+    { c: 'skin', s: [['e', 5.5, 9.5, 4.5, 3.5]] },
+  ], det: [[3, 9, 1, 1, 'skin.2'], [5, 9, 1, 1, 'skin.2'], [7, 9, 1, 1, 'skin.2'], [3, 7, 6, 1, 'skin.0']] },
   th: { w: 10, h: 13, px: 4, py: 1, layers: [{ c: 'fur', s: [['p', [1, 0, 9, 0, 8, 11, 2, 11]]] }], det: [[3, 4, 1, 1, 'fur.2'], [6, 8, 1, 1, 'fur.2']] },
   sh: { w: 12, h: 15, px: 4, py: 1, layers: [
-    { c: 'fur', s: [['r', 1, 0, 7, 7]] },
+    { c: 'skin', s: [['r', 1, 0, 7, 7]] },
     { c: 'leather', s: [['p', [1, 7, 7, 7, 11, 11, 11, 14, 1, 14]]] },
-  ], det: [[1, 3, 7, 1, 'leather.1'], [1, 13, 11, 1, 'leather.2']] },
+  ], det: [[1, 7, 7, 1, 'leather.0'], [1, 13, 11, 1, 'leather.2']] },
   wpn: axe(false),
 };
 
@@ -400,7 +399,7 @@ function part(rig, name, palId, pal, variant) {
 export const RIGS = {
   knight: { id: 'k', parts: KNIGHT, Lt: 18, L: { ua: 8, fa: 7, th: 11, sh: 13 }, neck: [0, -18], shF: [2, -15], shB: [-2, -15], capeAt: [-3, -17] },
   goblin: { id: 'g', parts: GOBLIN, Lt: 13, L: { ua: 7, fa: 6, th: 8, sh: 9 }, neck: [1, -13], shF: [3, -11], shB: [-1, -11], capeAt: null, shield: true },
-  barb: { id: 'b', parts: BARB, Lt: 18, L: { ua: 8, fa: 7, th: 11, sh: 13 }, neck: [0, -18], shF: [2, -15], shB: [-2, -15], capeAt: null, dual: true },
+  barb: { id: 'b', parts: BARB, Lt: 18, L: { ua: 8, fa: 7, th: 11, sh: 13 }, neck: [0, -18], shF: [3, -15], shB: [-3, -15], capeAt: null, noWpn: true },
   amaz: { id: 'a', parts: AMAZ, Lt: 18, L: { ua: 8, fa: 7, th: 11, sh: 13 }, neck: [0, -18], shF: [2, -15], shB: [-2, -15], capeAt: [-5, -29], capeTop: true },
   mage: { id: 'm', parts: MAGE, Lt: 18, L: { ua: 8, fa: 7, th: 11, sh: 13 }, neck: [0, -18], shF: [2, -15], shB: [-2, -15], capeAt: [-3, -17] },
   orc: { id: 'o', parts: ORC, Lt: 18, L: { ua: 8, fa: 7, th: 11, sh: 13 }, neck: [0, -18], shF: [2, -15], shB: [-2, -15], capeAt: null },
@@ -474,7 +473,7 @@ export function drawRig(g, rigName, pose, palId, pal, flash, opt = {}) {
   blit(g, part(R, 'fa', palId, pal, v), P.fa, elF[0], elF[1], pose.ff);
   g.restore();
   // 무기 끝(로컬 좌표) – 쓰러짐 자세는 잔상 안 그림
-  if (pose.rot || R.noWpn) return null;
+  if (pose.rot || (R.noWpn && !opt.alt)) return null;
   const wl = opt.alt ? ITEM_PARTS[opt.alt].h - ITEM_PARTS[opt.alt].py - 2 : P.wpn.h - P.wpn.py - 2;
   return { hand: haF, tip: limb(haF, pose.w, wl), mid: limb(haF, pose.w, wl * 0.45) };
 }
@@ -596,23 +595,28 @@ ANIMS.goblin.ratk = { f: [[0.12, gk({ sit: true, lean: 0, ft: 82, fs: 8, bt: 70,
 // 영웅마다 무기에 맞는 공격 동작
 {
   const b = o => k({ w2: 80, ...o });
-  ANIMS.barb = { ...ANIMS.knight,
-    atk0: { f: [ // 오른손 도끼 내려찍기
-      [0.09, b({ lean: -6, fu: 160, ff: 195, w: 215, wb: true, bu: -20, bf: 30, w2: 80, ft: 18, bt: -22, bs: -16 })],
-      [0.07, b({ lean: 16, fu: 70, ff: 50, w: 45, bu: -30, bf: 20, w2: 70, ft: 30, fs: 0, bt: -26, bs: -24 })],
-      [0.16, b({ lean: 18, fu: 55, ff: 30, w: 25, bu: -30, bf: 20, w2: 70, ft: 30, fs: 0, bt: -26, bs: -24 })], [0, b({ lean: 10 })]] },
-    atk1: { f: [ // 왼손 도끼 내려찍기
-      [0.07, b({ lean: -4, fu: -30, ff: 10, w: 60, bu: 160, bf: 195, w2: 215, ft: 20, bt: -24, bs: -20 })],
-      [0.07, b({ lean: 18, fu: -30, ff: 10, w: 60, bu: 75, bf: 55, w2: 50, ft: 32, fs: 0, bt: -28, bs: -26 })],
-      [0.16, b({ lean: 18, fu: -20, ff: 20, w: 70, bu: 55, bf: 30, w2: 25, ft: 32, fs: 0, bt: -28, bs: -26 })], [0, b({ lean: 10 })]] },
-    atk2: { f: [ // 두 도끼 옆으로 휘두르기
-      [0.12, b({ lean: -8, fu: -45, ff: -20, w: -60, wb: true, bu: -55, bf: -30, w2: -70, ft: 22, bt: -20, bs: -20 })],
-      [0.06, b({ lean: 22, fu: 95, ff: 95, w: 95, bu: 85, bf: 85, w2: 88, ft: 38, fs: -8, bt: -30, bs: -30, dy: 2 })],
-      [0.2, b({ lean: 24, fu: 110, ff: 115, w: 120, bu: 100, bf: 105, w2: 110, ft: 40, fs: -10, bt: -32, bs: -32, dy: 2 })], [0, b({ lean: 12 })]] },
-    atk3: { f: [ // 뛰어올라 두 도끼로 내려찍기
-      [0.16, b({ lean: -10, head: -8, fu: 170, ff: 200, w: 222, wb: true, bu: 165, bf: 196, w2: 218, ft: 40, fs: -40, bt: -10, bs: -60, dy: -8 })],
-      [0.07, b({ lean: 26, fu: 60, ff: 30, w: 20, bu: 55, bf: 25, w2: 15, ft: 45, fs: -10, bt: -35, bs: -40, dy: 3 })],
-      [0.27, b({ lean: 28, fu: 50, ff: 20, w: 10, bu: 45, bf: 15, w2: 5, ft: 45, fs: -10, bt: -35, bs: -40, dy: 3 })], [0, b({ lean: 12 })]] },
+  // 맨주먹: 주먹을 올린 자세, 잽 · 스트레이트 · 어퍼컷 · 뛰어올라 두 주먹 내려찍기
+  const fist = (A, o) => ({ ...A, f: A.f.map(([d, p]) => [d, { ...p, fu: 35, ff: 150, bu: 20, bf: 140, ...o }]) });
+  const K = ANIMS.knight;
+  ANIMS.barb = { ...K,
+    idle: fist(K.idle, {}), walk: fist(K.walk, {}),
+    atk0: { f: [ // 잽
+      [0.06, k({ lean: 6, fu: 40, ff: 150, bu: 20, bf: 140, ft: 20, bt: -20 })],
+      [0.06, k({ lean: 16, fu: 88, ff: 90, bu: 20, bf: 140, ft: 30, fs: 0, bt: -26, bs: -24 })],
+      [0.14, k({ lean: 16, fu: 88, ff: 90, bu: 20, bf: 140, ft: 30, fs: 0, bt: -26, bs: -24 })], [0, k({ lean: 8, fu: 35, ff: 150, bu: 20, bf: 140 })]] },
+    atk1: { f: [ // 뒷손 스트레이트
+      [0.06, k({ lean: 4, fu: 35, ff: 150, bu: 10, bf: 130, ft: 20, bt: -20 })],
+      [0.06, k({ lean: 22, fu: 20, ff: 140, bu: 90, bf: 90, ft: 36, fs: -6, bt: -30, bs: -28 })],
+      [0.16, k({ lean: 22, fu: 20, ff: 140, bu: 90, bf: 90, ft: 36, fs: -6, bt: -30, bs: -28 })], [0, k({ lean: 8, fu: 35, ff: 150, bu: 20, bf: 140 })]] },
+    atk2: { f: [ // 어퍼컷
+      [0.12, k({ lean: 22, fu: 10, ff: 30, bu: 20, bf: 140, ft: 34, fs: -16, bt: -26, bs: -36, dy: 3 })],
+      [0.06, k({ lean: -6, fu: 150, ff: 175, bu: 10, bf: 130, ft: 24, bt: -18, bs: -18, dy: -3 })],
+      [0.2, k({ lean: -10, fu: 165, ff: 185, bu: 10, bf: 130, ft: 20, bt: -16, bs: -16, dy: -4 })], [0, k({ lean: 6, fu: 35, ff: 150, bu: 20, bf: 140 })]] },
+    atk3: { f: [ // 뛰어올라 두 주먹으로 쾅
+      [0.16, k({ lean: -10, head: -8, fu: 170, ff: 200, bu: 165, bf: 196, ft: 40, fs: -40, bt: -10, bs: -60, dy: -8 })],
+      [0.07, k({ lean: 30, fu: 70, ff: 40, bu: 65, bf: 35, ft: 45, fs: -10, bt: -35, bs: -40, dy: 4 })],
+      [0.27, k({ lean: 32, fu: 60, ff: 30, bu: 55, bf: 25, ft: 45, fs: -10, bt: -35, bs: -40, dy: 4 })], [0, k({ lean: 12, fu: 35, ff: 150, bu: 20, bf: 140 })]] },
+    dash: { f: [[0.45, k({ lean: 30, head: 6, fu: 60, ff: 100, bu: 70, bf: 110, ft: 50, fs: -10, bt: -40, bs: -50, dy: 3 })]] }, // 어깨로 들이받기
   };
   ANIMS.amaz = { ...ANIMS.knight,
     atk0: { f: [ // 짧게 찌르기
@@ -633,10 +637,10 @@ ANIMS.goblin.ratk = { f: [[0.12, gk({ sit: true, lean: 0, ft: 82, fs: 8, bt: 70,
       [0.27, k({ lean: 30, head: -6, fu: 86, ff: 88, w: 90, bu: 72, bf: 86, ft: 58, fs: -5, bt: -42, bs: -40, dy: 3, cape: -70 })], [0, k({ lean: 10, fu: 30, ff: 70, w: 95 })]] },
   };
   ANIMS.mage = { ...ANIMS.knight,
-    atk0: { f: [ // 지팡이로 콩
-      [0.09, k({ lean: -6, fu: 140, ff: 170, w: 190, wb: true, bu: -20, bf: 10 })],
-      [0.07, k({ lean: 12, fu: 80, ff: 85, w: 95, bu: -30, bf: 0, ft: 24, bt: -22, bs: -20 })],
-      [0.16, k({ lean: 14, fu: 60, ff: 55, w: 60, bu: -30, bf: 0, ft: 24, bt: -22, bs: -20 })], [0, k({ lean: 8 })]] },
+    atk0: { f: [ // 지팡이를 앞으로 뻗어 마법탄
+      [0.07, k({ lean: -4, fu: 20, ff: 60, w: 75, bu: 30, bf: 60 })],
+      [0.07, k({ lean: 12, fu: 80, ff: 82, w: 84, bu: 70, bf: 90, ft: 26, bt: -24, bs: -22 })],
+      [0.16, k({ lean: 12, fu: 80, ff: 82, w: 84, bu: 70, bf: 90, ft: 26, bt: -24, bs: -22 })], [0, k({ lean: 8 })]] },
     atk1: { f: [ // 구슬로 찌르기
       [0.07, k({ lean: -4, fu: 0, ff: 40, w: 80, bu: 20, bf: 50 })],
       [0.07, k({ lean: 14, fu: 85, ff: 90, w: 90, bu: 40, bf: 70, ft: 28, bt: -24, bs: -22 })],
@@ -661,7 +665,7 @@ ANIMS.thief = ANIMS.goblin;
 
 // t초 시점의 자세 (1/24초 단위로 끊어서 오락실 느낌)
 export function poseAt(rig, name, t) {
-  const A = ANIMS[rig][name] || ANIMS[rig].idle;
+  const A = ANIMS[rig][name] || (name === 'leap' && ANIMS[rig].jump) || ANIMS[rig].idle;
   const f = A.f;
   let total = 0; for (const fr of f) total += fr[0];
   let tt = Math.floor(t * 24) / 24;

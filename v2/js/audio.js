@@ -45,6 +45,16 @@ export function sfx(ev) {
       if (ev.big) noise(0.25, 0.2, 500, 0.03);
       break;
     }
+    case 'zap': tone(ev.big ? 700 : 900, 0.12, 'triangle', 0.08, ev.big ? 900 : 600); tone(1800, 0.06, 'sine', 0.04, -600, 0.02); break;
+    case 'blink': tone(1400, 0.15, 'sine', 0.07, -1000); break;
+    case 'nova': tone(500, 0.3, 'triangle', 0.08, 1000); noise(0.2, 0.12, 2500); break;
+    case 'ram': noise(0.25, 0.4, 600); tone(90, 0.2, 'square', 0.12, -40); break;
+    case 'cannon': noise(0.3, 0.4, 700); tone(110, 0.25, 'sawtooth', 0.1, -60); break;
+    case 'boost': noise(0.6, 0.25, 3000, 0, 'highpass'); tone(200, 0.6, 'sawtooth', 0.06, 300); break;
+    case 'carstart': tone(392, 0.25, 'square', 0.1); tone(523, 0.4, 'square', 0.1, 0, 0.25); noise(0.5, 0.2, 2500, 0.1, 'highpass'); break;
+    case 'rumble': noise(0.9, 0.3, 180); tone(55, 0.8, 'triangle', 0.15, -10); break;
+    case 'lift': tone(196, 0.3, 'square', 0.08); tone(262, 0.3, 'square', 0.08, 0, 0.3); noise(1.2, 0.15, 300, 0.2); break;
+    case 'carcrash': noise(1.0, 0.5, 500); [300, 220, 160].forEach((f, i) => tone(f, 0.2, 'square', 0.08, -80, i * 0.12)); break;
     case 'twang': tone(220, 0.12, 'sawtooth', 0.08, 300); noise(0.06, 0.15, 3000, 0, 'highpass'); break;
     case 'bomb': noise(0.7, 0.5, 400); tone(80, 0.6, 'sawtooth', 0.16, -50); noise(0.3, 0.3, 2000, 0.05); break;
     case 'shatter': noise(0.35, 0.3, 5000, 0, 'highpass'); [2400, 1900, 2800, 1500].forEach((f, i) => tone(f, 0.08, 'triangle', 0.05, -300, i * 0.04)); break;
