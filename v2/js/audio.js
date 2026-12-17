@@ -67,6 +67,14 @@ export function sfx(ev) {
     case 'screech': tone(1800, 0.25, 'sawtooth', 0.05, 900); tone(2400, 0.18, 'square', 0.03, -600, 0.08); break;
     case 'swing': case 'eswing': noise(0.07, ev.big ? 0.13 : 0.08, 3000); break;
     case 'jump': tone(380, 0.15, 'square', 0.08, 400); break;
+    case 'ringout': tone(900, 1.0, 'triangle', 0.12, -800); break; // 으아아~ 떨어지는 소리
+    case 'rage': tone(90, 1.0, 'sawtooth', 0.2, -40); tone(70, 1.0, 'square', 0.12, 20, 0.1); noise(0.8, 0.3, 300); break;
+    case 'team': [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.16, 'square', 0.1, 0, i * 0.05)); noise(0.6, 0.2, 4000, 0.3, 'highpass'); break;
+    case 'ready': tone(880, 0.1, 'triangle', 0.12); tone(1175, 0.14, 'triangle', 0.12, 0, 0.1); break;
+    case 'steal': tone(1400, 0.15, 'square', 0.06, -900); break;
+    case 'struggle': tone(250 + Math.random() * 200, 0.05, 'square', 0.06); break;
+    case 'toss': tone(300, 0.4, 'square', 0.08, 700); break;
+    case 'treasure': [784, 988, 1175, 1568, 1175, 1568, 2093].forEach((f, i) => tone(f, 0.14, 'triangle', 0.12, 0, i * 0.09)); break;
     case 'pickup':
       if (ev.type === 'gem') [1320, 1760, 2090, 2640].forEach((f, i) => tone(f, 0.12, 'triangle', 0.1, 0, i * 0.06));
       else if (['hammer', 'xbow', 'bomb'].includes(ev.type)) { tone(300, 0.08, 'square', 0.1); tone(600, 0.15, 'square', 0.1, 200, 0.07); }

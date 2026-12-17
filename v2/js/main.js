@@ -19,11 +19,19 @@ let lobby = { slots: emptySlots(), started: false };
 // 깬 스테이지 기억 (이 기기에)
 const BEST_KEY = 'malang-v2-best';
 let best = +(localStorage.getItem(BEST_KEY) || 0), startStage = 0;
+// 숨은 보물(4장 각 1개)과 해금 옷: 1 황금(끝까지 깨기) · 2 보석(보물 4개)
+const COS_NAMES = ['기본', '황금 옷', '보석 옷'], COS_HOW = ['', '끝까지 깨면 열려', '숨은 보물 4개를 모두 찾으면 열려'];
+let trMask = +(localStorage.getItem('malang-v2-tr') || 0), cleared = localStorage.getItem('malang-v2-clear') === '1', myCos = 0;
+const cosOpen = i => i === 0 || (i === 1 && cleared) || (i === 2 && trMask === 15);
+function onEvent(e) {
+  if (e.k === 'treasure') { trMask |= 1 << (e.sg || 0); try { localStorage.setItem('malang-v2-tr', trMask); } catch (x) {} }
+  if (e.k === 'ending') { cleared = true; try { localStorage.setItem('malang-v2-clear', '1'); } catch (x) {} }
+}
 function saveBest(n) { if (n > best) { best = Math.min(n, STAGES.length - 1); try { localStorage.setItem(BEST_KEY, best); } catch (e) {} } }
 let pendingFx = [];
 let snaps = [], clockOff = null, lastSend = 0, lastBits = -1;
 
-function emptySlots() { return [0, 1, 2, 3].map(() => ({ on: false, ch: null, conn: null })); }
+function emptySlots() { return [0, 1, 2, 3].map(() => ({ on: false, ch: null, cos: 0, conn: null })); }
 function peerOpts() {
   const q = new URLSearchParams(location.search), o = { debug: 1, config: { iceServers: [
     { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
@@ -42,19 +50,43 @@ function fit() {
   const s = Math.min(innerWidth / W, innerHeight / H);
   cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
   // 아이패드(4:3)는 게임 화면을 위로 붙이고 아래 남는 공간을 조작 버튼 자리로 씀
-  cv.style.top = isTouch ? '0' : '50%';
-  cv.style.transform = isTouch ? 'translateX(-50%)' : 'translate(-50%, -50%)';
+  const top = isTouch && !hideTouch;
+  cv.style.top = top ? '0' : '50%';
+  cv.style.transform = top ? 'translateX(-50%)' : 'translate(-50%, -50%)';
   $('rotate').style.display = innerHeight > innerWidth * 1.05 && isTouch ? 'flex' : 'none';
 }
 const isTouch = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
 addEventListener('resize', fit);
 
+// 키보드를 연결한 패드: 화면 버튼 숨기기 (이 기기에 기억)
+let hideTouch = localStorage.getItem('malang-v2-hidetouch') === '1';
+const showTouch = () => isTouch && !hideTouch;
+function applyTouch() {
+  $('touch').style.display = screen === 'game' && showTouch() && !paused ? 'block' : 'none';
+  $('btn-keys').style.display = isTouch ? '' : 'none';
+  $('btn-keys').classList.toggle('off', hideTouch);
+  $('btn-keys2').style.display = isTouch ? '' : 'none';
+  $('btn-keys2').textContent = hideTouch ? '🎮 화면 버튼 보이기' : '⌨ 화면 버튼 숨기기';
+  fit();
+}
+function toggleTouch() { hideTouch = !hideTouch; try { localStorage.setItem('malang-v2-hidetouch', hideTouch ? '1' : '0'); } catch (e) {} applyTouch(); }
+// 일시정지: 게임 중엔 위 버튼을 숨기고, 멈췄을 때만 보여줌
+let paused = false;
+function setPause(on) {
+  if (screen !== 'game') on = false;
+  paused = on;
+  $('pause').classList.toggle('on', on);
+  $('pause-msg').textContent = mode === 'client' ? '나만 멈춘 거야. 다른 사람 게임은 계속 진행 중! (ESC로 돌아가기)' : 'ESC를 누르거나 계속하기를 누르면 다시 시작해';
+  $('btn-menu2').textContent = mode === 'client' ? '☰ 게임에서 나가기' : '☰ 캐릭터 고르기로';
+  $('topbar').style.display = screen !== 'game' || on ? 'flex' : 'none';
+  $('btn-pause').style.display = screen === 'game' && !on && isTouch ? 'block' : 'none';
+  applyTouch();
+}
 function show(name) {
   screen = name;
   for (const el of document.querySelectorAll('.scr')) el.classList.toggle('on', el.id === 'scr-' + name);
-  $('touch').style.display = name === 'game' && isTouch ? 'block' : 'none';
-  $('topbar').style.display = name === 'game' ? 'flex' : 'none';
   if (name !== 'game') $('clear-panel').classList.remove('on');
+  setPause(false);
 }
 
 // ───────────────────────── 캐릭터 고르기 화면
@@ -90,6 +122,21 @@ function renderLobby() {
   $('btn-start').style.display = iAmHost ? '' : 'none';
   $('btn-start').disabled = lobby.slots[0].ch == null;
   $('btn-start').textContent = lobby.started ? '게임으로 돌아가기' : '시작!';
+  // 옷 고르기
+  let cb = $('cos');
+  if (!cb) { cb = document.createElement('div'); cb.id = 'cos'; $('chars').after(cb); }
+  cb.innerHTML = '';
+  cb.append('옷: ');
+  COS_NAMES.forEach((n, i) => {
+    const b = document.createElement('button'); const open = cosOpen(i);
+    b.textContent = open ? n : '🔒 ' + n; b.disabled = !open; b.className = i === myCos ? 'sel' : ''; b.title = COS_HOW[i];
+    b.onclick = () => { myCos = i; const s = lobby.slots[mySlot]; if (s && s.ch != null && !lobby.started) pick(s.ch); renderLobby(); };
+    cb.append(b);
+  });
+  const hint = COS_NAMES.map((n, i) => (cosOpen(i) ? '' : COS_HOW[i] && `${n}: ${COS_HOW[i]}`)).filter(Boolean).join(' · ');
+  if (hint) { const sm = document.createElement('small'); sm.textContent = ` (${hint})`; cb.append(sm); }
+  const tr = [0, 1, 2, 3].filter(i => trMask & (1 << i)).length;
+  if (tr) { const sm = document.createElement('small'); sm.textContent = ` · 찾은 보물 ${tr}/4`; cb.append(sm); }
   const sg = $('stages'); sg.innerHTML = '';
   if (iAmHost && !lobby.started && best > 0) {
     sg.append('어디서 시작할까? ');
@@ -105,15 +152,15 @@ function renderLobby() {
 function autoPick() { if (HEROES.length === 1) pick(0); }
 function pick(ch) {
   unlockAudio();
-  if (mode === 'client') { hostConn && hostConn.open && hostConn.send({ t: 'pick', ch }); return; }
-  setChar(0, ch);
+  if (mode === 'client') { hostConn && hostConn.open && hostConn.send({ t: 'pick', ch, cos: myCos }); return; }
+  setChar(0, ch, myCos);
 }
 
 // ───────────────────────── 방장
-function setChar(s, ch) {
+function setChar(s, ch, cos) {
   if (lobby.started && lobby.slots[s].ch != null) return; // 게임 중엔 캐릭터 변경 불가
-  lobby.slots[s].ch = ch;
-  if (lobby.started) game.addPlayer(s, ch);
+  lobby.slots[s].ch = ch; lobby.slots[s].cos = Math.max(0, Math.min(2, cos | 0));
+  if (lobby.started) { game.costume[s] = lobby.slots[s].cos; game.addPlayer(s, ch); }
   broadcastLobby();
 }
 function startHost(solo) {
@@ -146,16 +193,16 @@ function makeHostPeer(tries) {
 function onClientOpen(conn) {
   const s = lobby.slots.findIndex((x, i) => i > 0 && !x.on);
   if (s < 0) { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 400); return; }
-  lobby.slots[s] = { on: true, ch: null, conn };
+  lobby.slots[s] = { on: true, ch: null, cos: 0, conn };
   conn.send({ t: 'welcome', slot: s });
   conn.on('data', d => {
     if (lobby.slots[s].conn !== conn) return;
     if (d.t === 'in') { if (game) { game.inputs[s] = d.b; game.latch[s] |= d.p || 0; } }
-    else if (d.t === 'pick') setChar(s, d.ch);
+    else if (d.t === 'pick') setChar(s, d.ch, d.cos);
   });
   const drop = () => {
     if (lobby.slots[s].conn !== conn) return;
-    lobby.slots[s] = { on: false, ch: null, conn: null };
+    lobby.slots[s] = { on: false, ch: null, cos: 0, conn: null };
     if (game) game.removePlayer(s);
     broadcastLobby();
   };
@@ -163,21 +210,21 @@ function onClientOpen(conn) {
   broadcastLobby();
 }
 function broadcastLobby() {
-  const msg = { t: 'lobby', slots: lobby.slots.map(x => ({ on: x.on, ch: x.ch })), started: lobby.started };
+  const msg = { t: 'lobby', slots: lobby.slots.map(x => ({ on: x.on, ch: x.ch, cos: x.cos })), started: lobby.started };
   for (const s of lobby.slots) if (s.conn && s.conn.open) s.conn.send(msg);
   if (screen === 'lobby') renderLobby();
 }
 function hostStart() {
   if (!lobby.started) {
     lobby.started = true;
-    game.slots = lobby.slots.map(s => (s.on ? s.ch : null));
+    game.slots = lobby.slots.map(s => (s.on ? s.ch : null)); game.costume = lobby.slots.map(s => s.cos || 0);
     game.reset(Math.min(startStage, best));
   }
   broadcastLobby();
   enterGame();
 }
 function restart() {
-  game.slots = lobby.slots.map(s => (s.on ? s.ch : null));
+  game.slots = lobby.slots.map(s => (s.on ? s.ch : null)); game.costume = lobby.slots.map(s => s.cos || 0);
   game.reset(Math.min(startStage, best)); setTrack(0);
   $('clear-panel').classList.remove('on');
 }
@@ -217,7 +264,7 @@ function onClientData(d) {
     const o = now - st;
     clockOff = clockOff === null || o < clockOff ? o : clockOff + (o - clockOff) * 0.02;
     snaps.push({ st, v }); if (snaps.length > 30) snaps.shift();
-    for (const e of d.fx || []) { fxs.add(e); sfx(e); }
+    for (const e of d.fx || []) { fxs.add(e); sfx(e); onEvent(e); }
   } else if (d.t === 'welcome') {
     mySlot = d.slot; buildChars(); show('lobby'); renderLobby(); autoPick();
   } else if (d.t === 'lobby') {
@@ -246,7 +293,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (screen === 'title') { drawTitle($('title-cv'), now / 1000); return; }
   if (screen === 'lobby') {
-    for (const c of document.querySelectorAll('.card canvas')) { const ch = +c.parentNode.dataset.ch; drawPortrait(c, mySlot, ch, now / 1000, c.parentNode.classList.contains('mine') ? 'magic' : 'idle'); }
+    for (const c of document.querySelectorAll('.card canvas')) { const ch = +c.parentNode.dataset.ch; drawPortrait(c, mySlot, ch, now / 1000, c.parentNode.classList.contains('mine') ? 'magic' : 'idle', myCos); }
     return;
   }
   if (screen !== 'game') return;
@@ -260,6 +307,10 @@ function frame(now) {
     while (i > 0 && snaps[i - 1].st > rt) i--;
     const a = snaps[i - 1], b2 = snaps[i];
     v = a && b2.st > a.st ? lerpView(a.v, b2.v, Math.max(0, Math.min(1, (rt - a.st) / (b2.st - a.st)))) : b2.v;
+  } else if (paused) {
+    takePresses(); acc = 0;
+    if (mode === 'host' && now - lastSend > 300) { lastSend = now; const s = game.snapshot(); s.pz = 1; s.fx = []; for (const sl of lobby.slots) if (sl.conn && sl.conn.open) { try { sl.conn.send(s); } catch (e) {} } }
+    v = unpack(game.snapshot()); v.pz = 1;
   } else {
     game.inputs[mySlot] = bits();
     game.latch[mySlot] |= takePresses();
@@ -270,12 +321,12 @@ function frame(now) {
       if (game.frame % 3 === 0 && mode === 'host') broadcastSnap();
     }
     const evs = game.takeFx();
-    for (const e of evs) { fxs.add(e); sfx(e); }
+    for (const e of evs) { fxs.add(e); sfx(e); onEvent(e); }
     pendingFx.push(...evs);
     v = unpack(game.snapshot());
   }
   fxs.update(dt);
-  drawScene(ctx, v, fxs, { now: now / 1000, mySlot, code: mode === 'host' ? roomCode : '' });
+  drawScene(ctx, v, fxs, { now: now / 1000, mySlot, code: mode === 'host' ? roomCode : '', client: mode === 'client' });
   $('clear-panel').classList.toggle('on', v.ph === 'ending' && v.pt > 12 && mode !== 'client');
   setTrack(v.ph === 'ending' ? 'end' : v.b ? 'boss' : STAGES[v.sg || 0].music);
   if (v.ph === 'stageclear') saveBest((v.sg || 0) + 1);
@@ -312,10 +363,18 @@ function setupUI() {
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
   };
-  $('btn-menu').onclick = () => {
+  const menu = () => {
+    if (screen !== 'game') { if (confirm('처음 화면으로 갈까?')) location.reload(); return; }
     if (mode === 'client') { if (confirm('게임에서 나갈까?')) location.reload(); return; }
     show('lobby'); renderLobby();
   };
+  $('btn-menu').onclick = menu; $('btn-menu2').onclick = menu;
+  $('btn-resume').onclick = () => setPause(false);
+  $('btn-pause').onclick = () => setPause(true);
+  $('btn-keys').onclick = toggleTouch; $('btn-keys2').onclick = toggleTouch;
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (screen === 'game') { e.preventDefault(); setPause(!paused); } }
+  });
   $('btn-again').onclick = () => restart();
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('dblclick', e => e.preventDefault());
@@ -325,6 +384,7 @@ setupUI();
 initInput(() => false);
 fit();
 show('title');
+applyTouch();
 if (document.fonts) document.fonts.load(`20px ${FONT.split(',')[0]}`).catch(() => {});
 requestAnimationFrame(frame);
 
