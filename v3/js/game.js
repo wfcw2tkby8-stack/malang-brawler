@@ -934,8 +934,8 @@ export class Game {
   castTeam(a, b) {
     for (const p of [a, b]) { if (p.ride) this.dismount(p); p.st = 'magic'; p.t = 0; p.wasCar = false; this.stat(p.slot, 'magic'); this.stat(p.slot, 'team'); }
     this.freeze = T_MAGIC + 0.5;
-    this.magic = { ch: a.ch, ch2: b.ch, pots: Math.min(9, a.pots + b.pots), slot: a.slot, slot2: b.slot, team: true };
-    a.pots = 0; b.pots = 0;
+    this.magic = { ch: a.ch, ch2: b.ch, pots: 2, slot: a.slot, slot2: b.slot, team: true };
+    a.pots--; b.pots--; // v3: 한 사람이 물약 1개씩만
     this.say('합체 필살기!', 2.2);
     this.fx.push({ k: 'magic', ch: a.ch, pots: this.magic.pots, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
     this.fx.push({ k: 'team', ch: a.ch, ch2: b.ch });
@@ -945,8 +945,8 @@ export class Game {
     this.stat(p.slot, 'magic');
     p.wasCar = p.st === 'car';
     this.freeze = T_MAGIC;
-    this.magic = { ch: p.ch, pots: p.pots, slot: p.slot };
-    p.st = 'magic'; p.t = 0; p.pots = 0;
+    this.magic = { ch: p.ch, pots: 1, slot: p.slot }; // v3: 물약은 언제나 1개, 피해도 1개만큼
+    p.st = 'magic'; p.t = 0; p.pots--;
     this.fx.push({ k: 'magic', ch: p.ch, pots: this.magic.pots, x: p.x, y: p.y });
   }
   applyMagic() {

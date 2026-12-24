@@ -184,7 +184,7 @@ export class Lit {
   }
   render(Ly, M, o) {
     if (!this.ok || this.gl.isContextLost()) return null;
-    this.watch(o.now);
+    if (!o.busy) this.watch(o.now); else this.lastT = o.now;
     const gl = this.gl, F = this.fbo, T = { uSky: 0, uFar: 1, uNear: 2, uGround: 3, uSpr: 4, uSh: 5, uRef: 6, uFg: 7, uAir: 8 };
     [Ly.sky, Ly.far, Ly.near, Ly.ground, Ly.spr, Ly.sh, Ly.ref, Ly.fg, Ly.air].forEach((c, i) => this.up('t' + i, c.canvas, i));
     this.up('fx', Ly.fx.canvas, 13);

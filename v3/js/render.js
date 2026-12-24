@@ -1,7 +1,7 @@
 // 그리기: 384x216 픽셀 화면에 그린 뒤 키움
 import { W, H, PX, HEROES, ENEMIES, STAGES, SLOT_COLORS, CREDITS, ENDING, GAME_TITLE, GAME_SUB, WEAPONS, FOODS } from '../../v2/js/data.js';
 import { drawRig, poseAt, PAL, CAPES, drawMount, drawBeast, drawWpn } from './sprites.js';
-import { MagicFX } from '../../v2/js/magicfx.js';
+import { MagicFX } from './magicfx.js';
 import { drawBG, grain, disc, hash, GROUND, bgLights } from './bg.js';
 import { Lit } from './lit.js';
 import { MOOD } from './mood.js';
@@ -117,9 +117,9 @@ function rigOf(e) {
 // ───────────────────────── 효과
 const trails = new Map();
 class EffectsBase {
-  constructor() { this.ps = []; this.shake = 0; this.flash = 0; this.bolts = []; this.flashCol = '255,255,255'; this.punch = 0; this.hi = new MagicFX(); }
+  constructor() { this.ps = []; this.shake = 0; this.flash = 0; this.bolts = []; this.flashCol = '255,255,255'; this.punch = 0; this.hi = new MagicFX(); this.hi.pal = heroPal; }
   add(ev) {
-    if (ev.k === 'magic' || ev.k === 'boom' || (ev.k === 'mhit' && !ev.small)) { this.hi.add(ev); if (ev.k === 'mhit') return; }
+    if (ev.k === 'magic' || ev.k === 'team' || ev.k === 'boom' || (ev.k === 'mhit' && !ev.small)) { this.hi.add(ev); if (ev.k === 'mhit') return; }
     const P = this.ps, R = Math.random;
     const at = (o) => ({ x: ev.x / PX, y: ev.y / PX, z: (ev.z || 0) / PX, ...o });
     if (ev.k === 'hit') {
@@ -345,7 +345,7 @@ class LitEffects extends EffectsBase {
     this.lits.push({ x: ev.x === undefined ? null : ev.x, y: ev.y || 430, z: (ev.z || 0) + 40, c: rgb(col), r: L[1] * (ev.big ? 1.5 : 1), life: L[2], max: L[2], k: L[3] * (ev.big ? 1.5 : 1) });
     if (this.lits.length > 24) this.lits.shift();
   }
-  update(dt) { super.update(dt); for (const l of this.lits) l.life -= dt; this.lits = this.lits.filter(l => l.life > 0); }
+  update(dt) { this.hi.k = [0.4, 0.7, 1][lit.ok ? lit.q : 0]; super.update(dt); if (this.hi.kick > 0) { this.shake = Math.max(this.shake, this.hi.kick); this.hi.kick = 0; } for (const l of this.lits) l.life -= dt; this.lits = this.lits.filter(l => l.life > 0); }
 }
 export { LitEffects as Effects };
 
@@ -442,6 +442,7 @@ function gatherLights(v, fxs, c, now, kind) {
   // 마법과 타격이 제일 먼저 (개수 제한 때 살아남게)
   const C = fxs.hi.cast;
   if (C) { const u = Math.min(1, C.t / 0.3) * (C.after >= 0 ? Math.max(0, 1 - C.after) : 1); add(C.x / PX - c, C.y / PX, 30, 230, rgb(MAGCOL[C.ch]), 2.2 * u * fl(3)); }
+  for (const l of fxs.hi.lights(v.cam)) add(l.x / PX - c, l.y / PX, l.h / PX, l.r / PX, l.c, l.k);
   for (const l of fxs.lits) add(l.x === null ? LW / 2 : l.x / PX - c, l.y / PX, l.z / PX, l.r, l.c, l.k * (l.life / l.max));
   for (const e of v.ents) {
     const x = e.x / PX - c, y = e.y / PX, h = e.z / PX;
@@ -497,7 +498,7 @@ export function drawScene(ctx, v, fxs, opt) {
   const sh = fxs.shake > 0.5 ? fxs.shake * PX : 0, pz = (fxs.punch > 0 ? 12 : 0) + (sh ? 14 : 0);
   const ox = Math.round((Math.random() - 0.5) * sh), oy = Math.round((Math.random() - 0.5) * sh);
   const put = im => ctx.drawImage(im, -pz + ox, -pz * H / W + oy, W + pz * 2, H + pz * 2 * H / W);
-  const im = lit.render(Ly, M, { cam: c, now, lights: gatherLights(v, fxs, c, now, kind), ice: (kind === 'snow' && S.ice || []).map(([a, b]) => [a / PX - c, b / PX - c]), flash: fxs.flash > 0 ? [fxs.flashCol.split(',').map(n => n / 255), Math.min(0.8, fxs.flash * 2.4)] : null });
+  const im = lit.render(Ly, M, { busy: !!fxs.hi.cast, cam: c, now, lights: gatherLights(v, fxs, c, now, kind), ice: (kind === 'snow' && S.ice || []).map(([a, b]) => [a / PX - c, b / PX - c]), flash: fxs.flash > 0 ? [fxs.flashCol.split(',').map(n => n / 255), Math.min(0.8, fxs.flash * 2.4)] : null });
   if (im) { ctx.imageSmoothingEnabled = true; put(im); }
   else { // 그래픽카드를 못 쓰는 기기: 층을 그냥 겹쳐 그림
     ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#120d16'; ctx.fillRect(0, 0, W, H);
@@ -509,7 +510,7 @@ export function drawScene(ctx, v, fxs, opt) {
   ctx.imageSmoothingEnabled = false; put(Ly.lab.canvas);
   fxs.hi.draw(ctx, v.cam, v, now);
   hudG.clearRect(0, 0, LW, LH);
-  drawHUD(v, opt);
+  drawHUD(fxs.hi.casts.length > 1 && fxs.hi.cast.after < 0 ? { ...v, banner: '' } : v, opt); // 합체 컷에 이름이 이미 나옴
   if (v.ph === 'intro') drawIntro(v, S, now);
   if (v.ph === 'stageclear') drawStageClear(v, S, now);
   ctx.drawImage(px, 0, 0, W, H);
