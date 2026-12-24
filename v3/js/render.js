@@ -2,7 +2,7 @@
 import { W, H, PX, HEROES, ENEMIES, STAGES, SLOT_COLORS, CREDITS, ENDING, GAME_TITLE, GAME_SUB, WEAPONS, FOODS } from '../../v2/js/data.js';
 import { drawRig, poseAt, PAL, CAPES, drawMount, drawBeast, drawWpn } from './sprites.js';
 import { MagicFX } from './magicfx.js';
-import { drawBG, grain, disc, hash, GROUND, bgLights } from './bg.js';
+import { drawBG, prepare, grain, disc, hash, GROUND, bgLights } from './bg.js';
 import { Lit } from './lit.js';
 import { MOOD } from './mood.js';
 import { COMBO } from './combos.js';
@@ -16,7 +16,7 @@ let g = hudG;         // 지금 그리는 곳 (층마다 바뀜)
 let ghost = false;    // 그림자·반사를 그리는 중: 글자와 표시는 빼고 몸만
 let labelG = null;    // 장면 속 글자는 조명을 안 받는 층으로
 const layer = (k = 1) => { const c = document.createElement('canvas'); c.width = LW * k; c.height = LH * k; const x = c.getContext('2d'); x.scale(k, k); x.imageSmoothingEnabled = false; return x; };
-const Ly = { sky: layer(), far: layer(), near: layer(2), ground: layer(2), fg: layer(), air: layer(), spr: layer(2), sh: layer(), ref: layer(), fx: layer(2), lab: layer(2) };
+const Ly = { sky: layer(2), far: layer(2), near: layer(2), ground: layer(2), fg: layer(), air: layer(), spr: layer(2), sh: layer(), ref: layer(), fx: layer(2), lab: layer(2) };
 const lit = new Lit(LW, LH);
 
 // 영웅 색: 같은 영웅을 골라도 자리(1P~4P)마다 망토·옷 색이 다름
@@ -459,7 +459,7 @@ function gatherLights(v, fxs, c, now, kind) {
     else if (e.k === 'p' && HEROES[e.type].rig === 'mage') add(x + e.face * 6, y, 44, 58, [0.4, 0.65, 1], 0.75);
     else if (e.k === 'i' && (e.type === 'trophy' || e.type === 'gem')) add(x, y, 12, 45, e.type === 'gem' ? [0.4, 0.9, 1] : [1, 0.8, 0.3], 0.9);
   }
-  for (const [x, y, i] of bgLights) add(x, GROUND.GY + 4, GROUND.GY + 4 - y, kind === 'lift' ? 150 : 120, [1, 0.52, 0.2], 1.75 * fl(i));
+  for (const [x, y, i, k, r, col] of bgLights) add(x, GROUND.GY + 4, GROUND.GY + 4 - y, r, col || [1, 0.55, 0.22], 1.6 * k * (col ? 0.92 + 0.08 * Math.sin(now * 1.7 + i) : fl(i)));
   return out;
 }
 
@@ -468,7 +468,8 @@ export function drawScene(ctx, v, fxs, opt) {
   g = hudG; ghost = false; labelG = null;
   if (v.ph === 'ending') { drawEnding(v, opt); ctx.imageSmoothingEnabled = false; ctx.drawImage(px, 0, 0, W, H); return; }
   const kind = S.bg === 'castle' ? (v.lf === 1 ? 'lift' : v.lf === 2 ? 'roof' : 'castle') : S.bg, M = MOOD[kind];
-  for (const k in Ly) Ly[k].clearRect(0, 0, LW, LH);
+  for (const k in Ly) if (k !== 'sky') Ly[k].clearRect(0, 0, LW, LH);
+  prepare(S.bg, v.ph === 'intro' ? 9 : fxs.hi.cast ? 0 : 1.5);
   drawBG([Ly.sky, Ly.far, Ly.near, Ly.ground, Ly.fg, Ly.air], S.bg, v.cam, v.ln || S.len, now, { lift: v.lf, lt: v.lt, ice: S.ice }); curBg = S.bg;
   const byId = new Map(v.ents.map(e => [e.id, e]));
   const list = v.ents.filter(e => {
@@ -554,6 +555,7 @@ function sweat(x, y, now, id) {
 }
 
 function drawMountEnt(m, r, x, y, now, opt) {
+  if (r && r.k === 'e' && ENEMIES[r.type].beast) r = null; // 방장이 v2일 때 늑대·박쥐 기수가 올 수 있음: 빈 탈것으로
   const face = r ? r.face : m.face;
   g.save(); g.translate(x, y); g.scale(face, 1);
   if (!r && Math.floor(now * 2) % 2 && m.st === 'idle') { /* 빈 탈것: 살짝 깜빡여 눈에 띄게 */ g.globalAlpha = 0.85; }
@@ -984,6 +986,7 @@ function drawEnding(v, opt) {
 
 // ───────────────────────── 로비·제목 화면용 그림
 export function drawPortrait(c, slot, ch, now = 0, anim = 'idle', cos = 0) {
+  prepare('forest', 1.5);
   if (!c.hi) { c.hi = [c.width, c.height]; c.width *= 2; c.height *= 2; }
   const [cw, chh] = c.hi, x = c.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); x.imageSmoothingEnabled = false;
   x.clearRect(0, 0, cw, chh);
@@ -994,6 +997,7 @@ export function drawPortrait(c, slot, ch, now = 0, anim = 'idle', cos = 0) {
 }
 // 제목 화면: 네 영웅이 달리고 하나는 화룡을 탐
 export function drawTitle(c, now) {
+  prepare('forest', 6);
   if (!c.hi) { c.hi = [c.width, c.height]; c.width *= 2; c.height *= 2; }
   const [cw, chh] = c.hi, x = c.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); x.imageSmoothingEnabled = false;
   x.clearRect(0, 0, cw, chh);

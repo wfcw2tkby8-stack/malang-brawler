@@ -442,11 +442,12 @@ export class Game {
       const n = this.nPlayers();
       car.spawnT = rand(0.9, 1.7) / (0.75 + 0.25 * n);
       const pool = ['goblin', 'goblin', 'goblinR', 'orc', 'wolf', 'bat', 'goblin@boar', 'shield', 'goblinR@bird'];
-      const [type, mt] = pool[Math.floor(Math.random() * pool.length)].split('@');
+      const chase = Math.random() < 0.22, [ty, mt] = pool[Math.floor(Math.random() * pool.length)].split('@');
+      const type = chase && (ty === 'wolf' || ty === 'bat') ? 'goblin' : ty; // 늑대·박쥐는 탈것을 못 탐
       const e = this.spawnEnemy(type, 1);
       e.x = this.cam + W + 60; e.cd = rand(0.3, 1);
       e.hp = e.mh = Math.round(e.d.hp * (1 + 0.15 * (n - 1)));
-      if (Math.random() < 0.22) { // 뒤에서 쫓아오는 멧돼지 기수
+      if (chase) { // 뒤에서 쫓아오는 멧돼지 기수
         e.x = this.cam - 60; e.face = 1; const m = this.spawnMount('boar', e.x, e.y); e.ride = m.id; m.rider = e.id; e.cd = 0.4;
       } else if (mt) { const m = this.spawnMount(mt, e.x, e.y); e.ride = m.id; m.rider = e.id; }
       if (Math.random() < 0.25) { // 길 위의 상자

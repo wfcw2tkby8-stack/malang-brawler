@@ -1,0 +1,106 @@
+// 4장 · 검은 성 (안) · 탑 승강기 · 탑 꼭대기
+import { strip, sculpt, put, lay, get, TX, poly, oval, box, line, arch, leaves, KN } from './paint.js';
+import { sky, clouds, mountains, canopy, each, flock, LW, LH, GY, PT, PB, ss, cl, ramp, pick, mix, voro, ns, fbm, ridged, h2, hash } from './scenery.js';
+
+sky('k.sky', '#0c0a20 #161032 #221848 #33225c #4a2f6e #6a4080 #8c568c #b07494', { sun: [300, 64, 23], sunC: '#8c7c84 #a8968c #c4b296 #dccba8 #ece0c4', halo: [40, 0.2, 0.34], moon: true, stars: true });
+clouds('k.cld', 640, 80, '#241a44 #38285c #523a74 #745290 #a07ca8 #d4b4c0', { n: 6, th: 0.46, sq: 3.4, lx: 4, ly: -4, dark: 0.5, seed: 7 });
+mountains('k.m1', 480, 70, '#17102e #22183e #342452 #4c3668 #6c5084', { base: 14, amp: 46, n: 6, m: 36, seed: 7.7, lx: 1, haze: '#7c5688', hz0: 0.1, hz1: 0.72 });
+const W1 = ramp('#0e0a18 #1a1428 #262038 #342c4a #443a5e #584c74 #70628e');
+const bricks = (x, y, bw, bh, w, R = W1) => { const r = Math.floor(y / bh), X = x + (r % 2) * bw / 2, u = X % bw, v = y % bh, id = h2(Math.floor(X / bw) % Math.round(w / bw), r), e = Math.min(u, v, bw - u, bh - v), wob = ns(x * 0.12, y * 0.12) * 1.6; if (e < wob * 0.8) return pick(R, 0.02, x, y);
+  let t = 0.42 + (id - 0.5) * 0.34 + (u < 3 || v < 3 ? 0.2 : 0) - (u > bw - 4 || v > bh - 4 ? 0.2 : 0) + (fbm(x * 0.06, y * 0.06, 3) - 0.5) * 0.6; if (id > 0.72 && ridged(x * 0.05, y * 0.05, 2) > 0.92) t -= 0.36; return pick(R, t, x, y); };
+// 벽 한 바퀴(480칸): 뚫린 큰 창 2 · 색유리 2 · 벽감, 사이는 돌벽
+const BAY = 120;
+strip('k.wall', 960, (GY + 8) * 2, (w, h) => ({ fn: (x, y) => {
+  const band = y > h - 46 ? 0 : 1; if (!band && y < h - 40) return pick(W1, y < h - 43 ? 0.95 : 0.3, x, y); if (y < 6) return pick(W1, 0.1, x, y);
+  if (!band) { const u = x % 60, e = Math.min(u, 59 - u, y - (h - 40), h - 4 - y); return pick(W1, e < 1 ? 0.05 : e < 3 ? 0.62 : e < 6 ? 0.2 : 0.46 + (fbm(x * 0.07, y * 0.09, 3) - 0.5) * 0.5, x, y); }
+  const c = bricks(x, y, 32, 18, w), dm = ss(0.6, 0.8, ns(x * 0.02, y * 0.006)) * ss(0, h, y); return dm > 0.1 ? mix(c, [40, 56, 52], dm * 0.35) : c; },
+after: c => { c.scale(2, 2);
+  for (let b = 0; b < 4; b++) { const x = b * BAY + 12, gl = b % 2;
+    c.save(); arch(c, '#0e0a18', x - 1, 5, 48, 92); arch(c, '#5c507a', x, 6, 46, 90); arch(c, '#3a3052', x + 2.5, 9, 41, 86); arch(c, '#0e0a18', x + 4, 11, 38, 83);
+    if (!gl) { c.globalCompositeOperation = 'destination-out'; arch(c, '#000', x + 5, 12.5, 36, 81); c.globalCompositeOperation = 'source-over'; } // 밤하늘이 보이는 창
+    else { arch(c, '#241c3c', x + 5, 12.5, 36, 81); c.beginPath(); c.rect(x + 5, 12, 36, 82); c.clip();
+      const pal = b === 1 ? ['#7038b8', '#3a58c8', '#c83858', '#e0a030', '#2c9ca0'] : ['#2c70c0', '#8a3cb0', '#38a078', '#e0b040', '#c84868'];
+      for (let Y = 13; Y < 94; Y += 0.5) for (let X = 5; X < 41; X += 0.5) { const dx = X - 23, dy = Y - 40, hw = Y > 33 ? 18 : 18 * Math.sqrt(cl((Y - 12) / 21)); if (Math.abs(dx) > hw - 0.5) continue; const r = Math.hypot(dx, dy), a = Math.atan2(dy, dx); let q; if (r < 4) q = 3; else if (r < 13) { const p = (a + 6.2832) / 0.7854; if (p % 1 < 0.1 || Math.abs(r - 12.6) < 0.4) continue; q = Math.floor(p) % 2 ? 0 : 2; } else { const v = voro((X + b * 60) * 0.17, Y * 0.12, 0, 0.7); if (v[0] < 0.1) continue; q = Math.floor(v[1] * 5); }
+        const k = 0.72 + ns(X * 0.4, Y * 0.4) * 0.55 + (r < 4 ? 0.2 : 0), m = ramp(pal[q])[0]; c.fillStyle = `rgb(${m.map(z => Math.min(255, z * k) | 0)})`; c.fillRect(x + X, Y, 0.5, 0.5); } }
+    c.restore(); if (!gl) { for (const X of [16.5, 28.5]) { box(c, '#0e0a18', x + X, 16, 2, 78); box(c, '#5c507a', x + X, 16, 0.5, 78); } for (const Y of [36, 58, 78]) { box(c, '#0e0a18', x + 5, Y, 36, 2); box(c, '#5c507a', x + 5, Y, 36, 0.5); } }
+    box(c, '#0e0a18', x - 4, 95, 54, 6); box(c, '#6c5e8c', x - 3, 95.5, 52, 1.5); box(c, '#463a60', x - 3, 97, 52, 3); } } }));
+const DK = '#4a4066', DM = '#5c5078', GD = '#c8983c', IR = '#5a5870', PR = '#5c2c88';
+sculpt('k.ban', 34, 74, c => { poly(c, PR, 3, 5, 31, 5, 31, 60, 17, 72, 3, 60); poly(c, GD, 3, 58, 17, 69, 31, 58, 31, 61, 17, 72.5, 3, 61); box(c, GD, 3, 8, 28, 1.5); box(c, GD, 0, 2, 34, 3); oval(c, GD, 1.5, 3.5, 2); oval(c, GD, 32.5, 3.5, 2); oval(c, '#d8cce8', 17, 32, 6, 7.5); poly(c, '#d8cce8', 12, 30, 5, 18, 14, 26); poly(c, '#d8cce8', 22, 30, 29, 18, 20, 26); box(c, PR, 12, 31, 10, 1.6); box(c, PR, 16.3, 31, 1.4, 7); }, { r: 7, tex: { [PR]: TX.cloth } });
+sculpt('k.pil', 46, GY + 8, c => { box(c, DM, 9, 0, 28, GY + 8); box(c, DK, 7, 0, 6, GY); box(c, DK, 33, 0, 6, GY); box(c, DM, 20, 0, 6, GY); box(c, DK, 4, 0, 38, 7); box(c, DM, 1, GY - 17, 44, 7); box(c, DK, 4, GY - 11, 38, 19); box(c, DM, 1, GY + 1, 44, 7); for (const y of [36, 40]) box(c, GD, 7, y, 32, 1.5); }, { r: 9, tex: { [DM]: (X, Y) => (Y % 44 < 1 ? -0.4 : Y % 44 < 3 ? 0.2 : 0) + TX.stone(X, Y), [DK]: TX.stone } });
+sculpt('k.armor', 60, 104, c => { box(c, DK, 8, 95, 42, 9); box(c, DM, 12, 90, 34, 6); poly(c, '#8a2238', 20, 36, 38, 36, 44, 89, 14, 89); KN(c, 29, 90, '#5c6480', '#949cb8', '#ff5040'); c.fillStyle = '#b83048'; c.beginPath(); c.moveTo(28, 12); c.quadraticCurveTo(34, -2, 48, 8); c.quadraticCurveTo(40, 8, 33, 14); c.fill(); box(c, '#5a4030', 49, 14, 2, 76); poly(c, '#b4bcd0', 46, 20, 50, 2, 54, 20, 50, 25); poly(c, '#b4bcd0', 50, 22, 60, 16, 58, 32, 50, 29); }, { glow: ['#ff5040'], r: 5, hl: 0.6 });
+sculpt('k.books', 74, 92, c => { const B = '#5a3a2c'; box(c, B, 0, 0, 74, 92); poly(c, B, 0, 4, 37, -6, 74, 4); for (let r = 0; r < 4; r++) { box(c, '#160e14', 5, 9 + r * 20, 64, 16); let x = 6, i = 0; while (x < 65) { const w = 2.5 + hash(r * 20 + i) * 3, h = 9 + hash(r * 9 + i * 2) * 6; const k = hash(i * 5 + r * 3); if (k > 0.9) { oval(c, r === 1 ? '#70f0c0' : '#d8d0c0', x + 3, 20 + r * 20, 3, 4); x += 7; } else { box(c, ['#8a3040', '#3a5a8a', '#4a7048', '#a07838', '#6a4080', '#7a5a48'][Math.floor(k * 6.6) % 6], x, 25 + r * 20 - h, w, h); box(c, GD, x, 27 + r * 20 - h, w, 1); x += w + 0.4; } i++; } } }, { r: 5, glow: ['#70f0c0'], tex: { '#5a3a2c': TX.wood } });
+sculpt('k.garg', 60, 92, c => { const S = '#60587a'; box(c, DK, 8, 62, 44, 30); box(c, DM, 5, 57, 50, 7); poly(c, S, 20, 40, 0, 12, 4, 40, 14, 50); poly(c, S, 40, 40, 60, 12, 56, 40, 46, 50); poly(c, S, 18, 58, 20, 34, 40, 34, 42, 58); oval(c, S, 30, 28, 9, 8); poly(c, S, 23, 24, 17, 12, 28, 20); poly(c, S, 37, 24, 43, 12, 32, 20); oval(c, S, 30, 33, 5, 4); box(c, '#ffb040', 25, 26, 3, 2); box(c, '#ffb040', 32, 26, 3, 2); oval(c, S, 19, 55, 5, 4); oval(c, S, 41, 55, 5, 4); }, { r: 8, glow: ['#ffb040'], tex: { '#60587a': TX.stone, [DK]: TX.brick(16, 10) } });
+sculpt('k.caul', 72, 64, c => { box(c, '#4a4438', 8, 56, 56, 8); for (const x of [14, 28, 42, 54]) line(c, '#5a4030', 4, x - 6, 62, x + 8, 56); poly(c, '#ff9030', 18, 58, 24, 46, 30, 54, 36, 42, 42, 54, 48, 46, 54, 58); oval(c, '#3c3a4c', 36, 34, 24, 19); box(c, '#50506a', 12, 17, 48, 5); oval(c, '#60e890', 36, 17, 21, 3.5); for (const [x, y, r] of [[26, 14, 3], [38, 12, 4], [47, 15, 2.5]]) oval(c, '#a8ffc0', x, y, r); line(c, '#50506a', 2, 12, 26, 7, 30, 12, 36); line(c, '#50506a', 2, 60, 26, 65, 30, 60, 36); }, { r: 9, glow: ['#ff9030', '#60e890', '#a8ffc0'] });
+sculpt('k.gold', 92, 48, c => { for (let i = 0; i < 260; i++) { const u = hash(i) * 2 - 1, y = 47 - hash(i + 500) * 26 * (1 - Math.abs(u) ** 1.4); oval(c, ['#e0a030', '#f0c050', '#b87820'][i % 3], 46 + u * 44, y, 2.2, 1.3); } box(c, '#7a4a2a', 50, 14, 32, 22); box(c, '#8a5a34', 48, 4, 36, 11); box(c, GD, 48, 13, 36, 2); box(c, GD, 64, 12, 5, 7); poly(c, '#50c8e8', 18, 26, 24, 20, 30, 26, 24, 33); poly(c, '#e04870', 34, 34, 39, 29, 44, 34, 39, 40); poly(c, GD, 24, 14, 26, 4, 30, 10, 34, 2, 38, 10, 42, 4, 43, 14); oval(c, '#e04870', 34, 11, 1.5); }, { r: 5, tex: { '#7a4a2a': TX.woodH, '#8a5a34': TX.woodH } });
+sculpt('k.cand', 44, 84, c => { box(c, GD, 20.5, 18, 3, 60); oval(c, GD, 22, 46, 4, 3); poly(c, GD, 8, 83, 20, 76, 24, 76, 36, 83); line(c, GD, 2, 6, 18, 8, 30, 22, 34, 36, 30, 38, 18); for (const [x, y] of [[6, 10], [22, 6], [38, 10]]) { box(c, GD, x - 4, y + 7, 8, 2); box(c, '#e8dcc0', x - 1.5, y, 3, 8); } });
+// 반질반질한 대리석 바닥 + 수놓은 융단
+const M1 = ramp('#120e1e #1c1830 #282240 #383054 #4c426c #685c8a'), M2 = ramp('#2a2440 #3a3254 #4c426a #605482 #7a6c9c #9a8cb8'), RG = ramp('#38081a #580f22 #7c1a2c #a02838 #c04048'), GO = ramp('#6a4418 #a07028 #d0a040 #f4d070');
+strip('k.ground', 1280, (LH - GY) * 2, () => ({ fn: (x, y) => {
+  if (y < 12) return pick(W1, y < 2 ? 0.02 : y < 5 ? 0.9 : y > 10 ? 0.02 : 0.42, x, y);
+  const Y = y - 12, a = 30, b = 138; if (Y > a && Y < b) { // 융단
+    const q = Math.min(Y - a, b - Y), th = (h2(x >> 1, y) - 0.5) * 0.16 + (fbm(x * 0.03, y * 0.05, 2) - 0.5) * 0.3; if (q < 3) return pick(GO, 0.4 + (x & 3) * 0.16, x, y); if (q < 5) return pick(RG, 0.05, x, y); if (q < 17) { const u = x % 20 - 10, v = q - 11, d = Math.abs(u) + Math.abs(v) * 1.5; return d < 3 || (d > 6 && d < 8.4) ? pick(GO, 0.6 + th * 2, x, y) : pick(RG, 0.25 + th, x, y); } if (q < 19) return pick(GO, 0.5 + th * 2, x, y);
+    const u = x % 128 - 64, v = Y - (a + b) / 2, r = Math.hypot(u, v * 1.5), an = Math.atan2(v * 1.5, u), pet = 18 + Math.cos(an * 8) * 6; if (Math.abs(r - pet) < 1.5 || r < 5 || Math.abs(r - 32) < 1) return pick(GO, 0.5 + th * 2, x, y); const sw = Math.abs(v - Math.sin(x * 6.2832 / 128) * 13); return pick(RG, (sw < 1.4 && r > 34 ? 0.95 : r < pet ? 0.72 : 0.5) + th, x, y); }
+  const ed = Math.min(Math.abs(Y - a), Math.abs(Y - b)), row = Math.floor(Math.pow(Y, 0.9) / 13), tw = 40, i = Math.floor(x / tw), u = x % tw, v = Math.pow(Y, 0.9) % 13, R = (i + row) & 1 ? M1 : M2; if (u < 1 || v < 0.7) return pick(M1, 0, x, y); const vn = ridged(x * 0.02 + ((i + row) & 3) * 3.7, y * 0.05, 3); return pick(R, 0.42 + (u < 3 || v < 1.8 ? 0.22 : 0) + (vn > 0.86 ? 0.36 : 0) + (fbm(x * 0.04, y * 0.07, 2) - 0.5) * 0.4 - (ed < 4 ? 0.3 : 0), x, y); } }));
+sculpt('k.gate', 156, GY + 8, c => { box(c, DK, 0, 0, 156, GY + 8); box(c, DM, 4, 0, 16, GY + 8); box(c, DM, 136, 0, 16, GY + 8); arch(c, GD, 24, 4, 108, 132); arch(c, '#161020', 27, 7, 102, 130); arch(c, '#5c3626', 30, 10, 96, 126); box(c, '#161020', 77, 8, 2, 128); for (const y of [46, 78, 112]) { box(c, IR, 30, y, 96, 6); for (let x = 34; x < 126; x += 9) oval(c, '#9a98b0', x, y + 3, 1.6); } for (const x of [66, 90]) { oval(c, GD, x, 97, 6); oval(c, '#5c3626', x, 98, 3.5); oval(c, GD, x, 90, 3.5); } oval(c, GD, 78, 38, 15, 13); oval(c, '#301828', 78, 38, 12, 10); poly(c, GD, 68, 38, 60, 22, 73, 31); poly(c, GD, 88, 38, 96, 22, 83, 31); box(c, '#ff5040', 71, 36, 5, 2.5); box(c, '#ff5040', 80, 36, 5, 2.5); }, { r: 10, glow: ['#ff5040'], tex: { [DK]: TX.brick(20, 12), [DM]: TX.stone, '#5c3626': (X, Y) => (X % 16 < 1 ? -0.4 : 0) + TX.wood(X, Y) } });
+strip('k.fg', 960, 56, () => ({ after: c => { c.scale(2, 2); for (let i = 0; i < 6; i++) { const x = i * 80 + 20; for (let q = 0; q <= 60; q += 3) oval(c, q % 6 ? '#4a4660' : '#2c283e', x + q, 12 + Math.sin(q / 60 * 3.14) * 9, 1.8, q % 6 ? 1 : 1.8); box(c, '#3a3450', x - 5, 6, 6, 22); oval(c, '#6a5c84', x - 2, 5, 4); } } }));
+
+// 흔들리는 불꽃 (횃불·화로 공통)
+export function flame(g, x, y, s, now, i, cols = ['#d83c18', '#ff7a24', '#ffb840', '#fff0a0']) {
+  for (let k = 0; k < 4; k++) { const w = s * (1 - k * 0.23), h = s * (2.3 - k * 0.5); g.fillStyle = cols[k]; for (let q = 0; q < h; q += 0.5) { const u = q / h, r = w * Math.sqrt(Math.max(0, 1 - u)) * (0.55 + u * 0.9) * (u < 0.15 ? 0.7 + u * 2 : 1), dx = Math.sin(now * 9 + i * 2 - u * 4.5) * u * s * 0.45 + Math.sin(now * 17 + i - u * 8) * u * s * 0.16; g.fillRect(Math.round((x + dx - r) * 2) / 2, Math.round((y - q) * 2) / 2, Math.round(r * 4) / 2, 0.5); } }
+  for (let k = 0; k < 3; k++) { const u = (now * 0.9 + k * 0.37 + i * 0.21) % 1; g.fillStyle = cols[2]; g.fillRect(Math.round((x + Math.sin(u * 7 + k + i) * s) * 2) / 2, Math.round((y - s * 2 - u * s * 3) * 2) / 2, 0.5, 0.5); }
+}
+sculpt('k.sconce', 18, 26, c => { box(c, IR, 7, 4, 4, 18); poly(c, IR, 2, 0, 16, 0, 13, 8, 5, 8); poly(c, GD, 1, 0, 17, 0, 16.5, 2.5, 1.5, 2.5); oval(c, IR, 9, 22, 4); }, { r: 4 });
+const torch = (g, light, x, y, now, i) => { put(g, 'k.sconce', x - 9, y); flame(g, x, y + 1, 4.5, now, i); light(x, y - 5, i, 1.1, 125); };
+
+const KSET = [['k.armor', 29, 104], ['k.cand', 22, 84], ['k.books', 37, 92], ['k.garg', 30, 92], ['k.caul', 36, 64], ['k.armor', 29, 104], ['k.gold', 46, 48]];
+export const KEYS = ['k.sky', 'k.wall', 'k.ground', 'k.cld', 'k.m1', 'k.ban', 'k.pil', 'k.sconce', 'k.fg', ...new Set(KSET.map(s => s[0])), 'k.gate', 'l.wall', 'l.gear', 'l.floor', 'l.win', 'r.wall', 'r.spire', 'r.far', 'r.ground', 'r.braz', 'k.garg'];
+export function draw(L, S, light, cam, end, now) {
+  const c = cam / 2.5; let g = L(1);
+  S('k.sky', c * 0.015); lay(g, 'k.cld', c * 0.03 + now * 1.5, 20, LW); lay(g, 'k.m1', c * 0.07, GY - 72, LW);
+  g = L(2); const cs = c * 0.6; lay(g, 'k.wall', cs, 0, LW);
+  for (let i = Math.floor(cs / BAY) - 1; i < (cs + LW) / BAY + 1; i++) { const x = i * BAY - cs; put(g, 'k.ban', x + 67, 18); torch(g, light, x + 110, 56, now, i); }
+  each(c, 0.72, 96, KSET.length, (k, x) => { const [n, ax, h] = KSET[k]; if (x < -60 || x > LW + 60) return; const y = GY + 6 - h; put(g, n, x - ax, y);
+    if (n === 'k.cand') { for (const [q, w] of [[-16, 10], [0, 6], [16, 10]]) flame(g, x + q, y + w, 2, now, k + q); light(x, y + 8, k, 0.8, 90); }
+    if (n === 'k.caul') { for (let j = 0; j < 5; j++) { const u = (now * 0.5 + j / 5) % 1; oval(g, u > 0.85 ? '#d8ffe0' : '#60e890', x - 12 + j * 6, y + 14 - u * 16, 1 + u * 1.6); } light(x, y + 10, k, 1, 90, [0.35, 1, 0.55]); } });
+  { const o = c * 0.85; for (let i = Math.floor((o - 60) / 190); i < (o + LW) / 190 + 1; i++) put(g, 'k.pil', i * 190 - o + 30, 0); }
+  { const gx = (end - 200) / 2.5 - c; if (gx < LW + 12) put(g, 'k.gate', gx - 12, 0); }
+  lay(L(3), 'k.ground', c, GY, LW); lay(L(4), 'k.fg', c * 1.25, LH - 22, LW);
+}
+
+// ── 승강기: 태엽 장치가 도는 탑 속
+strip('l.wall', LW * 2, 432, (w, h) => ({ fn: (x, y) => { const c = bricks(x, y, 32, 18, w), k = Math.abs(x - w / 2) / (w / 2); return mix(c, [8, 5, 16], ss(0.55, 1, k) * 0.75); } }));
+strip('l.gear', 160, 160, () => ({ fn: (x, y) => { const dx = x - 79.5, dy = y - 79.5, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx), R = 66 + (Math.cos(a * 16) > 0 ? 11 : 0); if (r > R) return null; const sp = Math.abs(((a + 6.2832) % 1.0472) - 0.5236) * r; if (r > 18 && r < 48 && sp > 6) return null; if (r < 6) return [20, 14, 26];
+  const e = Math.min(R - r, r > 18 && r > 47 ? r - 47 : 9, r < 48 && r > 18 ? 6 - sp : 9); return pick(GR2, 0.4 + (e < 2.5 ? (-dx - dy) / r * 0.35 : 0) + (Math.abs(r - 57) < 1.5 || Math.abs(r - 14) < 1.5 ? -0.25 : 0) + (fbm(x * 0.08, y * 0.08, 3) - 0.5) * 0.5, x, y); } }));
+const GR2 = ramp('#1c1418 #3a2a24 #5c4230 #86623c #b08850 #dcb878');
+sculpt('l.win', 34, 52, c => { arch(c, DM, 0, 0, 34, 52); arch(c, '#2c3a80', 4, 5, 26, 43); oval(c, '#f0e2c4', 20, 22, 5); for (const x of [11, 17, 23]) box(c, IR, x - 0.8, 6, 1.6, 42); box(c, DK, 0, 47, 34, 5); }, { r: 6, tex: { [DM]: TX.stone } });
+const WDR = ramp('#24140e #402618 #5e3a24 #7e5232 #a07044 #c49460');
+strip('l.floor', (LW - 120 + 12) * 2, (LH - GY + 2) * 2, (w, h) => ({ fn: (x, y) => { if (y < 8 || y > h - 20 || x < 12 || x > w - 13) { const e = Math.min(x, y, w - 1 - x, h - 1 - y), rv = Math.hypot((x % 28) - 14, (y < 8 ? y - 4 : y > h - 20 ? (y - h + 10) : (y % 28) - 14)); return pick(GR2, rv < 2.6 ? 0.95 : rv < 3.8 ? 0.05 : e < 2 ? 0.7 : 0.38 + (fbm(x * 0.07, y * 0.07, 2) - 0.5) * 0.4, x, y); }
+  const r = Math.floor(Math.pow(y, 0.94) / 13), v = Math.pow(y, 0.94) % 13, X = x + h2(r, 5) * 190, j = Math.floor(X / 92), u = X % 92; if (v < 0.9 || u < 1.2) return pick(WDR, 0.02, x, y); if (Math.hypot(u - 6, v - 6.5) < 1.5 || Math.hypot(u - 86, v - 6.5) < 1.5) return [150, 144, 164];
+  const kn = Math.hypot((u - 20 - h2(j, r) * 50) * 0.35, v - 6.5), g = ns(X * 0.03 + (h2(j, r) * 40), y * 0.75 + Math.exp(-kn * 0.4) * 5); return pick(WDR, 0.48 + (h2(j, r + 9) - 0.5) * 0.24 + (g - 0.5) * 0.55 + (v < 2.2 ? 0.2 : v > 11.6 ? -0.2 : 0) - (kn < 1.6 && h2(j, r) > 0.5 ? 0.35 : 0), x, y); } }));
+export function lift(L, S, light, now, lt) {
+  const g = L(2), sc = lt * 70, y0 = sc % 216, w = get('l.wall'), H = v => Math.round(v * 2) / 2;
+  g.drawImage(w, 0, H(y0), LW, 216); g.drawImage(w, 0, H(y0 - 216), LW, 216);
+  for (let k = 0; k < 3; k++) { const y = H((sc + k * 104) % 312 - 60), s = k % 2; put(g, 'l.win', s ? LW - 116 : 82, y - 8); torch(g, light, s ? 32 : LW - 32, y, now, k); put(g, 'k.ban', s ? 150 : 200, y - 14); }
+  const gear = (x, y, r, a) => { g.save(); g.translate(x, y); g.rotate(a); g.imageSmoothingEnabled = false; g.drawImage(get('l.gear'), -r, -r, r * 2, r * 2); g.restore(); };
+  gear(16, 84, 40, lt * 0.9); gear(64, 118, 25, -lt * 1.44 + 0.2); gear(LW - 16, 74, 44, -lt * 0.82); gear(LW - 66, 112, 24, lt * 1.5);
+  for (const x of [66, LW - 72]) for (let y = sc % 9 - 9; y < GY + 10; y += 9) { oval(g, '#1a1420', x + 3, y + 3, 3.5, 5.5); oval(g, '#8a86a0', x + 3, y + 3, 2.6, 4.6); oval(g, '#2a2234', x + 3, y + 3, 1.1, 2.8); g.fillStyle = '#c4c0d8'; g.fillRect(x + 1, y, 0.5, 4); g.fillStyle = '#5e5a74'; g.fillRect(x + 2, y + 6, 2, 4); }
+  const f = L(3); f.fillStyle = '#0a0610'; f.fillRect(54, GY + 1, LW - 108, LH); put(f, 'l.floor', 54, GY);
+  const a = L(5); for (let i = 0; i < 26; i++) { a.fillStyle = `rgba(200,190,230,${0.15 + hash(i) * 0.3})`; a.fillRect(Math.floor(hash(i) * LW), Math.floor((hash(i + 4) * LH + lt * (110 + hash(i) * 120)) % LH), 1, 2 + (i % 3)); }
+}
+// ── 탑 꼭대기
+sculpt('r.far', 330, 104, c => { const F = '#3a2a58', F2 = '#46346a', RF = '#2a1c44'; box(c, F, 0, 74, 330, 30); for (let i = 0; i < 33; i++) box(c, F, i * 10, 69, 6, 6); for (const [x, w, h] of [[18, 26, 62], [70, 18, 44], [124, 34, 78], [186, 20, 52], [226, 22, 50], [292, 20, 38]]) { box(c, F2, x, 104 - h, w, h); for (let i = 0; i < w / 7; i++) box(c, F2, x - 2 + i * 7.5, 99 - h, 4.5, 6); if (w > 24) poly(c, RF, x - 3, 100 - h, x + w / 2, 72 - h, x + w + 3, 100 - h); for (let i = 0; i < 3; i++) if (hash(x + i) > 0.35) arch(c, '#ffb850', x + w * 0.3 + (i % 2) * w * 0.25, 112 - h + i * 13, 3, 6); } }, { r: 8, k: 0.1, glow: ['#ffb850'], tex: { '#3a2a58': TX.brick(10, 6), '#46346a': TX.brick(10, 6) } });
+sculpt('r.wall', LW, 40, c => { box(c, DK, 0, 14, LW, 26); box(c, DM, 0, 12, LW, 4); for (let x = 2; x < LW; x += 32) { box(c, DM, x, 0, 20, 15); box(c, DK, x - 1, -1, 22, 4); } }, { r: 6, tex: { [DK]: TX.brick(24, 11), [DM]: TX.brick(20, 10) }, over: c => leaves(c, [[40, 16, 5], [52, 20, 4], [170, 15, 6], [300, 16, 5], [312, 22, 4]], ['#141c2c', '#1e2c38', '#2c4244', '#3e5a50', '#58785c']) });
+sculpt('r.spire', 78, 124, c => { box(c, DK, 12, 46, 54, 78); box(c, DM, 7, 38, 64, 9); for (let i = 0; i < 5; i++) box(c, DM, 7 + i * 14, 30, 8, 9); poly(c, '#4a2c50', 14, 34, 39, -14, 64, 34); arch(c, '#120c1c', 28, 60, 22, 34); arch(c, '#ffb850', 31, 64, 16, 28); box(c, DK, 38, 62, 2, 32); box(c, DK, 30, 76, 18, 2); }, { r: 9, glow: ['#ffb850'], tex: { [DK]: TX.brick(18, 11), [DM]: TX.stone, '#4a2c50': TX.brick(9, 7) } });
+sculpt('r.braz', 34, 54, c => { poly(c, IR, 2, 14, 32, 14, 26, 26, 8, 26); box(c, GD, 1, 12, 32, 3); for (const p of [[10, 26, 4, 53], [17, 26, 17, 50], [24, 26, 30, 53]]) line(c, IR, 2.4, ...p); box(c, IR, 8, 38, 18, 2); }, { r: 5 });
+strip('r.ground', 1280, (LH - GY) * 2, () => ({ fn: (x, y) => { if (y < 10) return pick(W1, y > 7 ? 0.02 : 0.35, x, y); const q = Math.pow(y - 10, 0.9), r = Math.floor(q / 17), v = q % 17, X = x + (r & 1) * 32, u = X % 64, id = h2(Math.floor(X / 64) % 20, r), wob = ns(x * 0.1, y * 0.1) * 1.6; if (u < 0.6 + wob || v < 0.4 + wob * 0.6) return h2(x >> 1, y >> 1) > 0.7 && ns(x * 0.03, y * 0.04) > 0.55 ? [62, 84, 66] : pick(W1, 0, x, y);
+  let t = 0.56 + (id - 0.5) * 0.26 + (u < 4 || v < 2.4 ? 0.18 : u > 61 || v > 15.4 ? -0.18 : 0) + (fbm(x * 0.05, y * 0.08, 4) - 0.5) * 0.7; if (id > 0.6 && ridged(x * 0.03, y * 0.05, 2) > 0.945) t -= 0.4; return pick(W1, t, x, y); } }));
+export function roof(L, S, light, cam, now) {
+  S('k.sky', 0); let g = L(1); lay(g, 'k.cld', now * 3.5, 12, LW); flock(g, now, 74, '#140c24', 5, 7); lay(g, 'k.m1', 40, GY - 62, LW); put(g, 'r.far', -4, GY - 82);
+  g = L(2); put(g, 'r.spire', -22, GY + 6 - 124); light(17, GY - 38, 1, 0.8, 80);
+  put(g, 'k.garg', LW - 52, GY - 10 - 78);
+  const fx = 196; box(g, '#1a1428', fx - 0.5, GY - 84, 3, 84); box(g, '#8a7ca8', fx, GY - 84, 1, 84); oval(g, '#e0b040', fx + 1, GY - 85, 2.5); // 펄럭이는 깃발
+  for (let i = 0; i < 38; i += 0.5) { const w = Math.sin(now * 5.5 - i * 0.24) * (i * 0.09), sh = Math.cos(now * 5.5 - i * 0.24), y = GY - 80 + w, h = 23 - i * 0.12; g.fillStyle = sh > 0.4 ? '#9a3044' : sh > -0.4 ? '#7a2036' : '#58142a'; g.fillRect(fx + 2.5 + i, Math.round(y * 2) / 2, 0.5, h); g.fillStyle = '#c89838'; g.fillRect(fx + 2.5 + i, Math.round(y * 2) / 2 + 2, 0.5, 1); g.fillRect(fx + 2.5 + i, Math.round((y + h) * 2) / 2 - 3, 0.5, 1); const u = Math.abs(i - 18), v = 7 - u; if (v > 0) { g.fillStyle = '#e8d8c0'; g.fillRect(fx + 2.5 + i, Math.round((y + 11.5 - Math.min(v, 4)) * 2) / 2, 0.5, v + Math.min(v, 4)); } }
+  put(g, 'r.wall', 0, GY - 28);
+  for (const [x, i] of [[92, 4], [290, 7]]) { put(g, 'r.braz', x - 17, GY - 46); flame(g, x, GY - 33, 8, now, i); light(x, GY - 42, i, 1.2, 120); }
+  lay(L(3), 'r.ground', cam / 2.5, GY, LW);
+}
