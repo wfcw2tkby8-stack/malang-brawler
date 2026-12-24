@@ -1,8 +1,9 @@
 // 게임 계산 (방장 기기에서만)
 // 영웅 4명 · 달리기/대시/4타 콤보/잡아 던지기/내려찍기/회전 베기 · 탈것 3종 · 보스 3명 · 3개 장
-import { W, YMIN, YMAX, BTN, HEROES, ENEMIES, MOUNTS, STAGES, WEAPONS, FOODS } from '../../v2/js/data.js';
+import { W, YMIN, YMAX, BTN, HEROES, ENEMIES, MOUNTS, STAGES, WEAPONS, FOODS } from './data.js';
 
 import { COMBO, MOVES } from './combos.js';
+import { MOB_BUSY, HINTS, HAZ, hazard, erupt, patch, mobGuard, mobAfterHurt, mobAct, mobThink, mobSpecial, dragonIn, pillars, crystalBroken } from './mobai.js';
 
 export const RUN = 128;
 const G = 1900;
@@ -20,13 +21,14 @@ export const T_DASH = 0.45, T_SPIN = 0.5, T_THROW = 0.7, T_GETUP = 0.4, T_MAGIC 
 const FOOD_DROP = ['apple', 'apple', 'bread', 'bread', 'meat'];
 // 판 끝 상장: [통계, 칭호, 설명, 보통 수치]
 const AWARDS = [
+  ['reflect', '불덩이 받아치기 선수', n => `${n}번 되돌려 보냄`, 2],
   ['ringout', '낭떠러지 밀기 달인', n => `${n}마리 떨어뜨림`, 1], ['boss', '보스 사냥꾼', n => `보스에게 ${n} 피해`, 250],
   ['throws', '던지기왕', n => `${n}번 던짐`, 3], ['team', '찰떡 단짝', n => `협동 공격 ${n}번`, 2], ['kills', '적 잡기 대장', n => `${n}마리 잡음`, 10],
   ['treasure', '보물 사냥꾼', n => `보물 ${n}개 주움`, 2], ['food', '먹보 대장', n => `${n}개 냠냠`, 3], ['crates', '상자 부수기 달인', n => `${n}개 와장창`, 4],
   ['magic', '마법 좋아하는 용사', n => `마법 ${n}번`, 2], ['wpn', '무기 수집가', n => `무기 ${n}번 주움`, 2], ['jumps', '점프 대장', n => `${n}번 폴짝`, 30],
   ['deaths', '넘어져도 다시 일어나는 용사', n => `${n}번 다시 일어남`, 2], ['dmg', '힘센 용사', n => `모두 ${n} 피해`, 700],
 ];
-const BUSY = ['hurl', 'wind', 'atk', 'cwind', 'charge', 'cast', 'pound', 'slam', 'matk', 'leap', 'dash', 'dive', 'gwind', 'lunge', 'squeeze', 'roll', 'swoop'];
+const BUSY = ['hurl', 'wind', 'atk', 'cwind', 'charge', 'cast', 'pound', 'slam', 'matk', 'leap', 'dash', 'dive', 'gwind', 'lunge', 'squeeze', 'roll', 'swoop', ...MOB_BUSY];
 const NOHIT = ['dead', 'down', 'getup', 'held', 'thrown', 'vanish', 'magic', 'flee', 'tossed', 'fall', 'roar'];
 
 export class Game {
@@ -127,10 +129,10 @@ export class Game {
     const mult = type === 'thief' ? 1 : 1 + (d.boss ? 0.5 : 0.35) * (n - 1);
     const e = Object.assign(this.base('e', type, side > 0 ? this.cam + W + 50 + rand(0, 120) : this.cam - 50 - rand(0, 120), rand(YMIN + 10, YMAX - 10)), {
       d, hp: Math.round(d.hp * mult), mh: Math.round(d.hp * mult), face: side > 0 ? -1 : 1, st: 'walk',
-      cd: rand(0.8, 1.6), yoff: rand(-14, 14), wantMount: !d.beast && Math.random() < 0.4, blocks: 0, turnT: 0,
+      cd: rand(0.8, 1.6), yoff: rand(-14, 14), wantMount: !d.beast && !d.mob && Math.random() < 0.4, blocks: 0, turnT: 0,
     });
     if (d.fly) { e.fly = true; e.z = d.fly; }
-    const hint = { shield: '방패병은 뒤에서 치거나 점프해서 때려!', bat: '박쥐는 점프해서 때리자!', wolf: '늑대는 달려들어! 옆으로 피해!' }[type];
+    const hint = { ...HINTS, shield: '방패병은 뒤에서 치거나 점프해서 때려!', bat: '박쥐는 점프해서 때리자!', wolf: '늑대는 달려들어! 옆으로 피해!' }[type];
     if (hint && !this.hinted[type]) { this.hinted[type] = true; this.say(hint, 2.6); }
     if (type === 'thief') { e.tx = this.cam + rand(300, 800); e.ty = rand(YMIN, YMAX); }
     this.ents.push(e);
@@ -165,22 +167,23 @@ export class Game {
     if (w.car) { // 증기 전투 마차 발견
       this.carIdx = this.wave; this.atAdj = 0;
       const n = this.nPlayers(), hp = Math.round(320 * (1 + 0.3 * (n - 1)));
-      this.car = Object.assign(this.base('v', 'steam', this.cam + 660, (YMIN + YMAX) / 2), { hp, mh: hp, end: this.cam + 660 + w.car, ram: {}, boost: 0, boostCd: 0, spawnT: 0 });
+      this.car = Object.assign(this.base('v', w.boat ? 'boat' : 'steam', this.cam + (w.boat ? 735 : 660), (YMIN + YMAX) / 2), { hp, mh: hp, end: this.cam + 660 + w.car, ram: {}, boost: 0, boostCd: 0, spawnT: 0 });
       this.ents.push(this.car);
       this.carWait = true; this.bossWave = false;
-      this.say('증기 전투 마차다! 올라타자!', 3);
+      this.say(w.boat ? '용암 바다다! 돌배에 올라타자!' : '증기 전투 마차다! 올라타자!', 3);
       return;
     }
     this.bossWave = !!w.boss;
     const list = [...w.list];
-    if (!w.boss) for (let i = 1; i < this.nPlayers(); i++) list.push(i % 2 ? 'goblin' : 'goblinR');
+    if (!w.boss) for (let i = 1; i < this.nPlayers(); i++) list.push((this.S.extra || ['goblin', 'goblinR'])[i % 2 ? 0 : 1]);
     if (w.drop) { this.dropIn(list); this.say('나무 위에서 뛰어내린다!', 2.2); this.fx.push({ k: 'roar' }); return; }
-    if (w.rocks) this.rockT = 2.5;
+    if (w.rocks || w.geysers) this.rockT = 2.5;
+    if (w.mount && !this.ents.some(m => m.k === 'm')) this.spawnMount(w.mount, this.cam + 300, 485);
     list.forEach((item, i) => {
       const [type, mt] = item.split('@');
       const side = ENEMIES[type].boss || type === 'thief' ? 1 : i % 2 ? -1 : 1;
       const e = this.spawnEnemy(type, side);
-      if (ENEMIES[type].boss) { e.y = (YMIN + YMAX) / 2 + (i - 0.5) * 50; e.isBoss = true; }
+      if (ENEMIES[type].boss) { e.y = (YMIN + YMAX) / 2 + (i - 0.5) * 50; e.isBoss = true; if (type === 'dragon') dragonIn(this, e); }
       if (mt) { const m = this.spawnMount(mt, e.x, e.y); e.ride = m.id; m.rider = e.id; }
     });
     if (w.mid) { this.say('중간 보스 ' + w.mid + ' 등장!', 2.4); this.fx.push({ k: 'roar' }); }
@@ -210,6 +213,11 @@ export class Game {
         this.fx.push({ k: 'rumble', x: this.cam + W - 40, y });
       }
     }
+    if (this.waveOn && w && w.geysers && this.phase === 'play' && (this.rockT -= dt) <= 0) { // 바닥에서 용암이 솟음
+      this.rockT = rand(1.9, 3.0); const P = this.players().filter(p => p.st !== 'dead'), p = P[Math.floor(Math.random() * P.length)];
+      if (p) erupt(this, p.x + rand(-40, 40), p.y); erupt(this, this.cam + rand(80, W - 80), rand(YMIN, YMAX), 0.3);
+    }
+    for (const o of this.ents) if (o.k === 'o' && o.fuse > 0 && (o.fuse -= dt) <= 0) this.blast(o);
     if (this.lift === 1) {
       this.liftT += dt;
       const left = this.ents.filter(e => e.k === 'e' && !e.d.fly).length; // 박쥐는 남아도 계속 올라감
@@ -226,6 +234,43 @@ export class Game {
   }
   onIce(e) { const I = this.S.ice; return !!I && e.z < 2 && I.some(([a, b]) => e.x > a && e.x < b); }
 
+  // 펑펑 블록: 심지가 다 타면 둘레를 날림 (적은 크게, 영웅은 살짝). 옆 블록도 이어서 터짐
+  blast(o) {
+    o.gone = true; o.fuse = 0; this.fx.push({ k: 'bomb', x: o.x, y: o.y }); const by = this.byId(o.by);
+    for (const e of [...this.ents]) {
+      if (e === o || e.gone || Math.abs(e.x - o.x) > 135 || Math.abs(e.y - o.y) > 58 || e.z > 110) continue;
+      const dir = Math.sign(e.x - o.x) || 1;
+      if (e.k === 'e') { if (e.d.guard) e.shieldOff = true; this.hurt(e, 34, dir, true, by || null); }
+      else if (e.k === 'p') this.hurt(e, 6, dir, true, null);
+      else if (e.k === 'o') { if (e.type === 'tnt') { if (!(e.fuse > 0 && e.fuse < 0.2)) { e.fuse = 0.18; e.st = 'fuse'; e.by = o.by; } } else { e.hp = e.type === 'crystal' ? Math.max(1, e.hp - 4) : 1; e.inv = 0; this.hitProp(e, by); } }
+    }
+  }
+  crystals() { let n = 0; for (const o of this.ents) if (o.k === 'o' && o.type === 'crystal' && !o.gone) n++; return n; }
+  // ───────────────────────── 6장: 구멍과 블록 다리
+  pitAt(x, y, m = 0) { const P = this.S.pits; if (P) for (const q of P) if (x > q[0] - m && x < q[1] + m && y > q[2] - m && y < q[3] + m) return q; return null; }
+  // 구멍에서 가장 가까운 마른 땅의 y
+  dryY(e, m = 8) { for (let i = 0; i < 3; i++) { const q = this.pitAt(e.x, e.y, m); if (!q) return; const a = q[2] - m - 1, b = q[3] + m + 1; e.y = a < YMIN ? b : b > YMAX ? a : e.y - a < b - e.y ? a : b; } }
+  updatePits(dt) {
+    if (!this.S.pits) return;
+    for (const e of this.ents) {
+      if (e.z > 0 || e.fly || e.held || e.gone || e.k === 'x' || (e.k === 'm' && e.rider)) continue;
+      if (e.k === 'p') {
+        if (['dead', 'fall', 'car', 'magic', 'mready', 'caught', 'held'].includes(e.st) || !this.pitAt(e.x, e.y, -7)) continue;
+        this.release(e); if (e.ride) this.dismount(e);
+        Object.assign(e, { st: 'fall', t: 0, vx: 0, vy: 0, vz: 0, air: '', runJump: false }); this.fx.push({ k: 'ringout', x: e.x, y: e.y });
+        if (!this.hinted.pit) { this.hinted.pit = true; this.say('으아아! 구멍은 점프로 넘거나 돌아서 가자!', 2.4); }
+      } else if (e.k === 'e') {
+        if (e.d.boss || e.st === 'fall' || e.st === 'vanish') continue;
+        if (['thrown', 'down', 'hurt'].includes(e.st)) { if (this.pitAt(e.x, e.y, -4)) this.ringOut(e); continue; }
+        const q = this.pitAt(e.x, e.y, 5); if (q) { const o = { x: e.x, y: e.y }; this.dryY(o); e.y += clamp(o.y - e.y, -400 * dt, 400 * dt); if (e.vy && Math.sign(e.vy) !== Math.sign(o.y - e.y)) e.vy = 0; }
+      } else if (this.pitAt(e.x, e.y, 6)) this.dryY(e, 14);
+    }
+  }
+  // 용암 바다: 배를 안 타면 물가에서 멈춤 (발끝이 뜨거워서 폴짝 물러남)
+  updateShore() {
+    const L = this.S.lava; if (!L || this.carMode) return; const a = L[0] + 4, b = L[1] - this.atAdj + 24, m = (a + b) / 2;
+    for (const e of this.ents) if ((e.k === 'p' || e.k === 'm' || e.k === 'i' || (e.k === 'e' && !e.fly)) && e.x > a && e.x < b) { e.x = e.x < m ? a : b; if (e.k === 'p' && e.vx > 60 && !this.hinted.hot && e.x === a) { this.hinted.hot = true; this.say('앗 뜨거! 용암은 배를 타고 건너자!', 2.2); } }
+  }
   // ───────────────────────── 프레임
   step(dt) {
     this.frame++; this.time += dt; this.pt += dt;
@@ -290,6 +335,7 @@ export class Game {
         p.x = this.car.x + 65 - i * 48; p.y = this.car.y; p.z = 0;
       }
     }
+    this.updatePits(dt); this.updateShore();
     this.thrownHits();
     this.pickups();
     this.ents = this.ents.filter(e => !e.gone);
@@ -367,7 +413,7 @@ export class Game {
     for (const p of this.players()) { if (p.st === 'dead') this.respawn(p); p.hp = p.mh; this.scores[p.slot] += 1000; }
     const last = this.stage + 1 >= STAGES.length;
     this.awards = this.makeAwards(this.st8);
-    this.say(last ? '대장군을 물리쳤다!' : `${this.stage + 1}장 클리어!`, 9999);
+    this.say(last ? '별먹는 용을 물리쳤다!' : `${this.stage + 1}장 클리어!`, 9999);
     this.fx.push({ k: 'clear' });
   }
 
@@ -431,6 +477,7 @@ export class Game {
       if (dx < -150 || dx > 220 || Math.abs(e.y - car.y) > 34) continue;
       if (car.ram[e.id] && this.time - car.ram[e.id] < 0.5) continue;
       car.ram[e.id] = this.time;
+      if (e.type === 'tnt') { e.fuse = 0.02; e.st = 'fuse'; e.by = driver && driver.id; continue; }
       if (this.hurt(e, car.boost > 0 ? 40 : 24, 1, true, driver)) {
         this.fx.push({ k: 'ram', x: e.x, y: e.y });
         if (e.k === 'e' && e.st === 'down') { e.vx = 380 + Math.random() * 160; e.vz = 560; e.vy = (e.y < car.y ? -1 : 1) * 80; }
@@ -441,8 +488,8 @@ export class Game {
     if (car.spawnT <= 0 && this.ents.filter(e => e.k === 'e').length < 4 + this.nPlayers() * 2) {
       const n = this.nPlayers();
       car.spawnT = rand(0.9, 1.7) / (0.75 + 0.25 * n);
-      const pool = ['goblin', 'goblin', 'goblinR', 'orc', 'wolf', 'bat', 'goblin@boar', 'shield', 'goblinR@bird'];
-      const chase = Math.random() < 0.22, [ty, mt] = pool[Math.floor(Math.random() * pool.length)].split('@');
+      const pool = car.type === 'boat' ? ['jelly', 'jellyS', 'jellyS', 'stove', 'coal', 'coal', 'jelly'] : ['goblin', 'goblin', 'goblinR', 'orc', 'wolf', 'bat', 'goblin@boar', 'shield', 'goblinR@bird'];
+      const chase = car.type !== 'boat' && Math.random() < 0.22, [ty, mt] = pool[Math.floor(Math.random() * pool.length)].split('@');
       const type = chase && (ty === 'wolf' || ty === 'bat') ? 'goblin' : ty; // 늑대·박쥐는 탈것을 못 탐
       const e = this.spawnEnemy(type, 1);
       e.x = this.cam + W + 60; e.cd = rand(0.3, 1);
@@ -451,7 +498,7 @@ export class Game {
         e.x = this.cam - 60; e.face = 1; const m = this.spawnMount('boar', e.x, e.y); e.ride = m.id; m.rider = e.id; e.cd = 0.4;
       } else if (mt) { const m = this.spawnMount(mt, e.x, e.y); e.ride = m.id; m.rider = e.id; }
       if (Math.random() < 0.25) { // 길 위의 상자
-        const o = this.base('o', Math.random() < 0.5 ? 'crate' : 'barrel', this.cam + W + 140, rand(YMIN + 10, YMAX - 10));
+        const o = this.base('o', car.type === 'boat' ? (Math.random() < 0.4 ? 'tnt' : 'ore') : Math.random() < 0.5 ? 'crate' : 'barrel', this.cam + W + 140, rand(YMIN + 10, YMAX - 10));
         Object.assign(o, { hp: 1, mh: 2 }); this.ents.push(o);
       }
     }
@@ -467,7 +514,7 @@ export class Game {
       Object.assign(p, { st: 'car', t: 0, vx: 0, vy: 0, vz: 0, z: 0, air: '', inv: 0 });
     }
     this.car.spawnT = 1.5;
-    this.say('출발! 위아래로 운전 · 공격=대포 · 점프=가속', 3.2);
+    this.say(`${this.car.type === 'boat' ? '용암 위로 둥실!' : '출발!'} 위아래로 운전 · 공격=대포 · 점프=가속`, 3.2);
     this.fx.push({ k: 'carstart' });
   }
   hitCar(car, dmg) {
@@ -481,10 +528,11 @@ export class Game {
     const car = this.car;
     this.carMode = false; this.carWait = false; car.gone = true; this.car = null;
     this.fx.push({ k: 'bomb', x: car.x, y: car.y }); this.fx.push({ k: 'carcrash' });
-    this.say(ok ? '마차가 요새에 쾅! 이제 걸어가자!' : '마차가 부서졌다! 걸어서 가자!', 2.6);
+    const boat = car.type === 'boat';
+    this.say(ok ? (boat ? '돌배가 뭍에 쿵! 다 왔다!' : '마차가 요새에 쾅! 이제 걸어가자!') : boat ? '돌배가 부서졌다! 뭍으로 폴짝!' : '마차가 부서졌다! 걸어서 가자!', 2.6);
     for (const p of this.players()) if (p.st === 'car') Object.assign(p, { st: 'jump', t: 0, z: 1, vz: 560, vx: rand(-160, 160), air: '', runJump: true, inv: 1.5 });
     if (ok) for (const e of this.ents) if (e.k === 'e') { e.gone = true; this.fx.push({ k: 'poof', x: e.x, y: e.y }); }
-    if (!ok) this.atAdj = Math.max(0, car.end - car.x); // 남은 길은 건너뜀
+    if (!ok) { this.atAdj = Math.max(0, car.end - car.x); for (const o of this.ents) if (o.k === 'o' && o.x > car.end) o.x -= this.atAdj; } // 남은 길은 건너뜀 (뒤쪽 상자·보물도 당겨 옴)
     this.waveOn = false; this.wave++;
     this.lock = this.wave < this.S.waves.length ? this.waveAt(this.wave) : this.S.len - this.atAdj - W;
     if (!ok) this.cam = Math.min(this.cam, this.lock);
@@ -545,6 +593,8 @@ export class Game {
         if ((press & BTN.J) && car.boostCd <= 0) { car.boost = 1.1; car.boostCd = 2.6; this.fx.push({ k: 'boost', x: car.x - 170, y: car.y }); }
         return;
       }
+      case 'fall': // 구멍에 빠짐 → 옆 땅으로 되돌아옴 (조금만 아픔)
+        p.vx = p.vy = 0; if (p.t > 0.8) { p.hp = Math.max(1, p.hp - 8); this.dryY(p, 22); Object.assign(p, { st: 'jump', t: 0, z: 300, vz: 0, inv: 2, air: '', runJump: false }); this.fx.push({ k: 'respawn', x: p.x, y: p.y }); } return;
       case 'dead': p.vx = p.vy = 0; if (p.t > 2.5) this.respawn(p); return;
       case 'down': this.downState(p); return;
       case 'getup': p.vx = p.vy = 0; if (p.t > T_GETUP) { p.st = 'idle'; p.t = 0; p.inv = 0.8; } return;
@@ -699,7 +749,10 @@ export class Game {
     if (!W8) { p.st = 'idle'; p.t = 0; return; }
     p.vx = 0; p.vy = 0;
     const once = at => !p.fired && p.t >= at;
-    if (p.wpn === 'hammer') {
+    if (p.wpn === 'pick') {
+      if (p.t > 0.12 && p.t < 0.24) this.meleeHit(p, 92, W8.dmg, true, 'front');
+      if (once(0.14)) { p.fired = true; p.wn--; this.fx.push({ k: 'dust', x: p.x + p.face * 56, y: p.y }); }
+    } else if (p.wpn === 'hammer') {
       if (p.t > 0.2 && p.t < 0.34) this.meleeHit(p, 104, W8.dmg, true, 'front');
       if (once(0.2)) { p.fired = true; p.wn--; this.fx.push({ k: 'thud', x: p.x + p.face * 60, y: p.y }); }
     } else if (p.wpn === 'xbow') {
@@ -792,7 +845,7 @@ export class Game {
 
   meleeHit(a, reach, dmg, knock, dir, hs = 0.06) {
     for (const tg of this.ents) {
-      if (a.k === 'p' ? tg.k !== 'e' && tg.k !== 'o' && !(tg.k === 'x' && tg.type === 'rbarrel' && !tg.pl) : tg.k !== 'p' && tg.k !== 'v') continue;
+      if (a.k === 'p' ? tg.k !== 'e' && tg.k !== 'o' && !(tg.k === 'x' && ['rbarrel', 'flame', 'homing'].includes(tg.type) && !tg.pl) : tg.k !== 'p' && tg.k !== 'v') continue;
       if (a.hits.has(tg.id)) continue;
       const w = tg.k === 'e' ? tg.d.w : tg.k === 'v' ? 160 : 20;
       const rel = (tg.x - a.x) * a.face;
@@ -833,6 +886,11 @@ export class Game {
     if (tg.k === 'v') return this.hitCar(tg, dmg);
     if (tg.k === 'x') { // 굴러오는 폭탄 통을 차서 되돌려 보냄
       if (tg.pl || !src || src.k !== 'p') return false;
+      if (tg.type === 'homing') { tg.gone = true; this.fx.push({ k: 'pop', x: tg.x, y: tg.y, z: tg.z }); return true; }
+      if (tg.type === 'flame') { // 불덩이 받아치기
+        Object.assign(tg, { pl: true, vx: (src.face || dir) * 520, vy: 0, z: 62, owner: src.id, life: 2, dmg: 24 }); tg.hits.clear(); this.scores[src.slot] += 100; this.stat(src.slot, 'reflect');
+        this.fx.push({ k: 'block', x: tg.x, y: tg.y, z: 60, re: 1 }); if (!this.hinted.reflect) { this.hinted.reflect = true; this.say('불덩이를 받아쳤다!', 1.6); } return true;
+      }
       Object.assign(tg, { pl: true, vx: (dir || src.face) * 480, owner: src.id, life: 2.5 }); tg.hits.clear();
       this.fx.push({ k: 'knock', x: tg.x, y: tg.y, type: 'barrel' });
       if (!this.hinted.kick) { this.hinted.kick = true; this.say('통을 되받아쳤다!', 1.6); }
@@ -861,6 +919,7 @@ export class Game {
       if (tg.blocks >= 6) { tg.shieldOff = true; tg.lv = Math.max(tg.lv || 0, 1); this.say('방패가 부서졌다!', 1.4); this.fx.push({ k: 'break', x: tg.x, y: tg.y, z: 60, type: 'shield' }); }
       return true;
     }
+    if (tg.k === 'e' && tg.d.mob) { const m = mobGuard(this, tg, src); if (!m) { tg.hs = 0.06; if (src && src.k === 'p' && src.z < 30) src.hs = 0.06; return true; } dmg = Math.max(1, Math.round(dmg * m)); }
     if (tg.k === 'e' && tg.d.fly) { knock = true; tg.fly = false; }
     // 협공: 다른 영웅이 반대쪽에서 1.2초 안에 때리면 1.6배
     if (tg.k === 'e' && src && src.k === 'p') {
@@ -875,12 +934,13 @@ export class Game {
     this.release(tg);
     this.damage(tg, dmg, src);
     if (tg.ride) { this.dismount(tg); knock = true; }
-    if (tg.dying) knock = true;
+    if (tg.dying) { knock = true; if (tg.k === 'e') tg.fly = false; }
     tg.hs = knock ? 0.1 : 0.07; tg.fl = 0.1;
     this.fx.push({ k: 'hit', x: tg.x, y: tg.y, z: tg.z + (tg.d && tg.d.fly ? 10 : 50), big: knock ? 1 : 0, p: tg.k === 'p' ? 1 : 0, dir, dmg,
       w: src && src.k === 'p' && !this.magicOn ? (src.st === 'watk' ? (src.wpn === 'hammer' ? 'hammer' : '') : HEROES[src.ch].rig) : '', boss: tg.d && tg.d.boss ? 1 : 0 });
     const d = tg.d;
-    if (d && d.boss && !tg.dying && (BUSY.includes(tg.st) || Math.random() < d.armor)) return true; // 보스는 잘 안 밀림
+    if (d && d.mob && !tg.dying) { mobAfterHurt(this, tg); if (d.heavy && tg.st !== 'dizzy') return true; }
+    if (d && d.boss && !tg.dying && (d.armor >= 1 || BUSY.includes(tg.st) || Math.random() < d.armor)) return true; // 보스는 잘 안 밀림
     if (knock) { tg.st = 'down'; tg.t = 0; tg.vz = 430; tg.z = Math.max(tg.z, 1); tg.vx = dir * (d && d.boss ? 120 : 230); tg.vy = 0; tg.face = -dir; tg.air = ''; }
     else { tg.st = 'hurt'; tg.t = 0; tg.vx = dir * 90; tg.vy = 0; tg.aux = (tg.aux + 1) % 2; tg.face = -dir; }
     return true;
@@ -888,6 +948,11 @@ export class Game {
 
   hitProp(o, src) {
     if (o.inv > 0 || o.gone) return false;
+    if (o.type === 'tnt') { // 펑펑 블록: 치면 심지에 불이 붙고, 다시 치면 밀려남
+      o.inv = 0.2; o.fl = 0.1; if (src && src.k === 'p') { o.by = src.id; if (o.st === 'fuse') { o.vx = 0; o.x += src.face * 46; } } if (o.st !== 'fuse') { o.st = 'fuse'; o.t = 0; o.fuse = 1.25; this.fx.push({ k: 'fuse' }); if (!this.hinted.tnt) { this.hinted.tnt = true; this.say('심지에 불이 붙었다! 물러서!', 1.8); } }
+      this.fx.push({ k: 'knock', x: o.x, y: o.y, type: 'tnt' }); return true;
+    }
+    if (o.type === 'ore' && src && src.st === 'watk' && src.wpn === 'pick') o.hp = 1;
     o.hp--; o.inv = 0.15; o.fl = 0.1; o.aux = (o.aux + 1) % 2;
     if (src && src.k === 'p') this.scores[src.slot] += 20;
     if (o.hp <= 0) {
@@ -895,6 +960,8 @@ export class Game {
       this.fx.push({ k: 'smash', x: o.x, y: o.y, type: o.type });
       const it = this.dropItem(o.x, o.y, o.has || FOOD_DROP[Math.floor(Math.random() * FOOD_DROP.length)]);
       it.vx = 0;
+      if (o.type === 'ore' && this.scores[src ? src.slot : 0] !== undefined && src && src.k === 'p') this.scores[src.slot] += 300;
+      if (o.type === 'crystal') crystalBroken(this);
     } else this.fx.push({ k: 'knock', x: o.x, y: o.y, type: o.type });
     return true;
   }
@@ -991,9 +1058,10 @@ export class Game {
     e.cd -= dt * (e.rage ? 1.7 : 1);
     if (e.type === 'thief') return this.updateThief(e);
     const mount = e.ride ? this.byId(e.ride) : null;
+    if (d.mob && !['held', 'thrown', 'fall', 'roar', 'down', 'vanish', 'getup'].includes(e.st) && mobAct(this, e, dt)) return;
     switch (e.st) {
       case 'held': case 'thrown': return;
-      case 'fall': e.vx *= 0.95; e.z -= (160 + e.t * 900) * dt; if (e.t > 1.3) e.gone = true; return;
+      case 'fall': e.vx *= 0.95; if (this.S.pits) { e.z -= 60 * dt; if (e.t > 0.8) e.gone = true; return; } e.z -= (160 + e.t * 900) * dt; if (e.t > 1.3) e.gone = true; return;
       // 보스 화남: 소리 지르고 부하 부름
       case 'roar': e.vx = e.vy = 0; if (e.t > 1.2) { e.st = 'walk'; e.t = 0; e.cd = 0.3; this.summon(e); } return;
       // 덩치: 두 팔 벌려 달려들어 껴안기
@@ -1060,10 +1128,11 @@ export class Game {
         if (e.t > 0.7) {
           e.gone = true;
           this.fx.push({ k: 'poof', x: e.x, y: e.y, big: d.boss ? 1 : 0 });
-          const r = Math.random();
+          if (d.split) for (const s of [-1, 1]) { const c = this.spawnEnemy(d.split, 1); Object.assign(c, { x: e.x + s * 20, y: clamp(e.y + s * 6, YMIN, YMAX), z: 6, vz: 380, vx: s * 170, vy: 0, st: 'hop', t: 0, face: s, inv: 0.45 }); }
+          const r = Math.random() * (d.w < 20 || d.split ? 2.4 : 1);
           if (r < 0.2) this.dropItem(e.x, e.y, 'pot');
           else if (r < 0.34) this.dropItem(e.x, e.y, FOOD_DROP[Math.floor(Math.random() * FOOD_DROP.length)]);
-          else if (r < 0.39) this.dropItem(e.x, e.y, ['hammer', 'xbow', 'bomb'][Math.floor(Math.random() * 3)]);
+          else if (r < 0.39) this.dropItem(e.x, e.y, (this.stage > 3 ? ['pick', 'xbow', 'bomb'] : ['hammer', 'xbow', 'bomb'])[Math.floor(Math.random() * 3)]);
           if (d.boss) this.dropItem(e.x + 30, e.y, 'roast');
         }
         return;
@@ -1164,7 +1233,9 @@ export class Game {
     const tg = this.nearestPlayer(e);
     if (!tg) { e.vx = e.vy = 0; e.st = 'idle'; return; }
     if (e.st === 'idle') e.st = 'walk';
+    if (d.mob && !d.fly && mobThink(this, e, tg, dt)) return;
     if (d.fly && !e.fly) { e.st = 'rise'; e.t = 0; return; }
+    if (d.mob && d.fly && mobThink(this, e, tg, dt)) return;
     if (d.fly) e.z = d.fly + Math.sin(this.time * 5 + e.id) * 6;
     const reach = mount ? (mount.type === 'drake' ? 130 : mount.type === 'bird' ? 90 : 60) : e.type === 'wolf' ? 240 : e.type === 'bat' || e.type === 'crow' ? 120 : e.type === 'goblinB' ? 300 : d.reach;
     const side = Math.sign(e.x - tg.x) || 1;
@@ -1182,6 +1253,7 @@ export class Game {
     const adx = Math.abs(tg.x - e.x), ady = Math.abs(tg.y - e.y);
     const maxAtk = Math.min(3, 1 + this.nPlayers());
     if (e.cd > 0) return;
+    if (d.mob && mobSpecial(this, e, tg, adx, ady)) return;
 
     if (mount) { // 탄 채로 공격
       const ok = mount.type === 'boar' ? adx < 320 && ady < 14 : Math.abs(ddx) < 20 && ady < 12;
@@ -1212,9 +1284,10 @@ export class Game {
   summon(boss) {
     if (!boss.rage || boss.st !== 'walk') this.say('부하들아, 나와라!', 1.8);
     this.fx.push({ k: 'roar' });
-    const t = boss.type === 'general' ? (boss.rage ? ['brute', 'crow'] : ['shield', 'bat']) : boss.type === 'troll' ? ['wolf', 'goblinB'] : boss.type === 'frost' ? ['wolf', 'crow'] : ['goblin', 'goblinB'];
+    if (boss.type === 'dragon' && boss.rage && !boss.pl2) { boss.pl2 = true; pillars(this, [300, 660]); }
+    const t = boss.type === 'golem' ? (boss.rage ? ['stove', 'coal'] : ['jellyS', 'jellyS']) : boss.type === 'dragon' ? (boss.rage ? ['shade', 'jellyVS'] : ['jellyVS', 'jellyVS']) : boss.type === 'general' ? (boss.rage ? ['brute', 'crow'] : ['shield', 'bat']) : boss.type === 'troll' ? ['wolf', 'goblinB'] : boss.type === 'frost' ? ['wolf', 'crow'] : ['goblin', 'goblinB'];
     this.spawnEnemy(t[0], 1); this.spawnEnemy(t[1], -1);
-    if (this.nPlayers() > 2) this.spawnEnemy('goblinR', 1);
+    if (this.nPlayers() > 2) this.spawnEnemy(this.S.extra ? this.S.extra[1] : 'goblinR', 1);
   }
 
   // 까마귀: 바닥 물건이나 영웅 무기를 노림
@@ -1246,6 +1319,7 @@ export class Game {
 
   // ───────────────────────── 투사체(충격파·불덩이)
   updateShot(s, dt) {
+    if (HAZ.has(s.type)) { hazard(this, s, dt); return; }
     s.life -= dt;
     if (s.life <= 0 || s.x < this.cam - 100 || s.x > this.cam + W + (s.type === 'boulder' ? 140 : 100)) { if (s.type === 'rbarrel' && s.life <= 0) this.explode(s); s.gone = true; return; }
     if (s.type === 'boulder') for (const e of this.ents) { // 굴러오는 바위는 적도 친다
@@ -1257,6 +1331,7 @@ export class Game {
       if (s.z <= 0) { this.explode(s); return; }
     }
     if (s.pl) { // 영웅이 쏜 별·화살·폭탄
+      if (s.type !== 'flame') for (const q of this.ents) if (q.k === 'x' && !q.pl && !q.gone && (q.type === 'flame' || q.type === 'homing') && Math.abs(q.x - s.x) < 28 && Math.abs(q.y - s.y) < 24 && Math.abs(q.z - s.z) < 40) { const o = this.byId(s.owner); if (o && o.k === 'p') { this.hurt(q, 1, s.face, true, o); if (s.type !== 'bomb') { s.gone = true; return; } } }
       for (const e of this.ents) {
         if ((e.k !== 'e' && e.k !== 'o') || s.hits.has(e.id)) continue;
         const ew = e.k === 'e' ? e.d.w : 20, big = e.k === 'e' && e.d.boss;
@@ -1279,7 +1354,7 @@ export class Game {
       if (s.type === 'rbarrel') { if (p.z < 20 && Math.abs(p.x - s.x) < 24 && Math.abs(p.y - s.y) < 20) { this.explode(s); return; } continue; }
       const hitZ = s.type === 'boulder' ? p.z < 22 : s.type === 'shock' || s.type === 'icicle' ? p.z < 14 : Math.abs(p.z + 30 - s.z) < 50;
       if (hitZ && Math.abs(p.x - s.x) < 26 && Math.abs(p.y - s.y) < 28) {
-        if (this.hurt(p, s.dmg, Math.sign(s.vx) || 1, true, null)) { s.hits.add(p.id); if (s.type === 'fireball') { s.gone = true; this.fx.push({ k: 'boomsmall', x: s.x, y: s.y }); } }
+        if (this.hurt(p, s.dmg, Math.sign(s.vx) || 1, true, null)) { s.hits.add(p.id); if (s.type === 'fireball' || s.type === 'flame') { s.gone = true; this.fx.push({ k: 'boomsmall', x: s.x, y: s.y }); } }
       }
     }
   }
@@ -1298,6 +1373,9 @@ export class Game {
           this.hurt(e, s.dmg, Math.sign(e.x - s.x) || 1, true, owner && owner.k === 'p' ? owner : null);
         }
       }
+    } else if (s.type === 'lavarock') {
+      this.fx.push({ k: 'geyser', x: s.x, y: s.y, small: 1 }); patch(this, s.x, s.y, 'burn', 2.2);
+      for (const p of this.ents) if (p.k === 'p' && p.z < 40 && Math.abs(p.x - s.x) < 52 && Math.abs(p.y - s.y) < 26) this.hurt(p, s.dmg, Math.sign(p.x - s.x) || 1, true, null);
     } else if (s.type === 'iceball') {
       this.fx.push({ k: 'shatter', x: s.x, y: s.y });
       for (const p of this.ents) if (p.k === 'p' && p.z < 40 && Math.abs(p.x - s.x) < 70 && Math.abs(p.y - s.y) < 34) this.hurt(p, s.dmg, Math.sign(p.x - s.x) || 1, true, null);
@@ -1309,11 +1387,11 @@ export class Game {
     const E = this.ents.map(e => [
       e.id, e.k, e.type, Math.round(e.x), Math.round(e.y), Math.round(e.z), e.face, e.st, Math.round(e.t * 100),
       e.inv > 0 ? 1 : 0, e.k === 'p' ? e.slot : -1, Math.round(e.hp), e.mh, e.combo, e.air, e.fl > 0 ? 1 : 0, e.aux | 0,
-      Math.round((e.airT || 0) * 100), e.ride || e.rider || 0, e.shieldOff ? 1 : 0, e.wpn || '', e.rage ? 1 : 0, e.carry || '',
+      Math.round((e.airT || 0) * 100), e.ride || e.rider || 0, e.shieldOff ? 1 : 0, e.wpn || '', e.rage || (e.k === 'x' && e.pl) ? 1 : 0, e.carry || '',
     ]);
     const P = this.players().map(p => [p.slot, p.ch, Math.round(p.hp), p.mh, p.pots, this.scores[p.slot], p.st === 'dead' ? 1 : 0, this.kills[p.slot], p.wpn || '', p.wn || 0, p.cos || 0]);
     let boss = 0;
-    if (this.car && this.carMode) boss = [Math.max(0, this.car.hp), this.car.mh, '증기 전투 마차'];
+    if (this.car && this.carMode) boss = [Math.max(0, this.car.hp), this.car.mh, this.car.type === 'boat' ? '용암 돌배' : '증기 전투 마차'];
     else if (this.bossWave && this.phase === 'play') {
       const bs = this.ents.filter(e => e.k === 'e' && e.isBoss);
       if (bs.length) boss = [bs.reduce((a, b) => a + Math.max(0, b.hp), 0), bs.reduce((a, b) => a + b.mh, 0), ENEMIES[this.S.waves[this.wave].boss].name];

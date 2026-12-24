@@ -1,6 +1,6 @@
 // v3 마법 연출: 준비(마법진·힘 모으기·얼굴 컷) → 본 연출 → 마무리 한 방 → 여운
 // 물약 개수와 상관없이 언제나 최대로 화려함. 무거운 그림은 한 번만 만들어 두고 다시 씀.
-import { HEROES } from '../../v2/js/data.js';
+import { HEROES } from './data.js';
 import { drawRig, poseAt } from './sprites.js';
 
 const FONT = 'Galmuri11', W = 960, H = 540, TAU = Math.PI * 2;

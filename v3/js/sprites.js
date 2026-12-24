@@ -955,6 +955,7 @@ export function drawBeast(g, type, st, t, flash, lv = 0) {
 // ───────────────────────── 주워 쓰는 무기
 const ITEM_PAL = {
   wood: ['#d8a468', '#9a6a3a', '#5a3a1c'], metal: ['#f0f4f8', '#aab6c4', '#5e6a7a'], gold: ['#ffe596', '#e3b23f', '#94681c'],
+  star: ['#d8fff0', '#48d0ac', '#1a6a66'],
   iron: ['#7a7a92', '#4a4a5e', '#24242e'], fire: '#ffb040', white: '#ffffff', red: ['#ff8a7a', '#d8403a', '#7a1a1a'],
 };
 const ITEM_PARTS = {
@@ -962,6 +963,10 @@ const ITEM_PARTS = {
     { c: 'wood', s: [['r', 7, 0, 4, 26]] },
     { c: 'metal', s: [['r', 0, 24, 18, 12]] },
   ], det: [[0, 24, 18, 1, 'gold.1'], [0, 35, 18, 1, 'gold.1'], [2, 26, 2, 8, 'metal.0'], [8, 3, 2, 2, 'red.1'], [8, 10, 2, 2, 'red.1']] },
+  pick: { w: 26, h: 36, px: 13, py: 3, layers: [
+    { c: 'wood', s: [['r', 11, 0, 4, 32]] },
+    { c: 'star', s: [['p', [0, 23, 5, 28, 21, 28, 26, 23, 24, 32, 16, 35, 10, 35, 2, 32]]] },
+  ], det: [[5, 30, 16, 1, 'star.0'], [11, 27, 4, 6, 'gold.0'], [12, 29, 2, 2, 'white'], [11, 5, 4, 2, 'star.1'], [11, 10, 4, 2, 'star.1']] },
   xbow: { w: 22, h: 26, px: 11, py: 3, layers: [
     { c: 'wood', s: [['r', 9, 0, 4, 22]] },
     { c: 'metal', s: [['p', [0, 15, 11, 21, 22, 15, 22, 18, 11, 25, 0, 18]]] },

@@ -5,6 +5,8 @@ import * as F from './bg_forest.js';
 import * as C from './bg_canyon.js';
 import * as S from './bg_snow.js';
 import * as K from './bg_castle.js';
+import * as E from './bg_ember.js';
+import * as V from './bg_void.js';
 export { hash };
 export const GROUND = { GY, PT, PB };
 export function disc(c, cx, cy, r, col) { c.fillStyle = col; const q = r + 0.5; for (let y = -q; y < q; y += 0.5) { const w = Math.round(Math.sqrt(Math.max(0, q * q - (y + 0.25) ** 2)) * 2) / 2; if (w) c.fillRect(cx + 0.5 - w, cy + 0.5 + y, w * 2, 0.5); } }
@@ -25,7 +27,7 @@ let Ls = null; const L = n => Ls[n];
 let skyKey = '';
 const sky = (key, off, extra) => { const x = Math.round(Math.max(0, Math.min(127, off)) * 2) / 2, k = key + x, g = Ls[0]; if (k === skyKey) return; skyKey = k; g.ver = (g.ver || 0) + 1; g.drawImage(get(key), x * 2, 0, LW * 2, (GY + 8) * 2, 0, 0, LW, GY + 8); g.fillStyle = '#000'; g.fillRect(0, GY + 8, LW, LH); if (extra) extra(g); };
 
-const ORDER = [['forest', F], ['canyon', C], ['snow', S], ['castle', K]], BY = Object.fromEntries(ORDER);
+const ORDER = [['forest', F], ['canyon', C], ['snow', S], ['castle', K], ['ember', E], ['void', V]], BY = Object.fromEntries(ORDER);
 // 미리 그리기: 지금 장소 → 다음 장소. 한 프레임에 ms 만큼만
 export function prepare(kind, ms) { const i = Math.max(0, ORDER.findIndex(o => o[0] === kind)); return warm([...ORDER[i][1].KEYS, ...(ORDER[i + 1] ? ORDER[i + 1][1].KEYS : [])], ms); }
 

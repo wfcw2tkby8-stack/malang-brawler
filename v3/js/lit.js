@@ -22,7 +22,7 @@ void main(){ vec3 c=texture(uT,uv).rgb*.227; c+=(texture(uT,uv+uD*1.385).rgb+tex
 const F_SCENE = HEAD + `
 uniform sampler2D uBack,uNear,uGround,uSpr,uSh,uRef,uFg,uAir,uFx;
 uniform float uNow,uCam,uGY,uPB,uHi; uniform int uN; uniform vec4 uLp[14]; uniform vec3 uLc[14];
-uniform vec3 uAmb,uKey,uDir,uRayC; uniform vec4 uFog,uRay; uniform vec2 uWet; uniform vec2 uIce[3]; uniform float uShK,uEm;
+uniform vec3 uAmb,uKey,uDir,uRayC; uniform vec4 uFog,uRay; uniform vec2 uWet; uniform vec2 uIce[3]; uniform float uShK,uEm,uEmG;
 const vec2 R=vec2(384.,216.);
 float h2(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
 float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
@@ -81,6 +81,7 @@ void main(){
     vec3 l=(uAmb*(1.-sh*uShK*.45)+uKey*(.35+.55*max(0.,dot(nn,normalize(vec3(uDir.xy*.6,.7)))))*(1.-sh*uShK*1.3)*cloud)+pl*(1.-sh*.4);
     vec2 gp=floor(vec2(wx,q.y)*2.); float gr=(h2(gp)-.5)*.16+(h2(floor(gp/vec2(3.,2.))+9.)-.5)*.14+(fbm(vec2(wx*.16,q.y*.32))-.5)*.42;
     vec3 base=sq(g.rgb/g.a)*(1.-pud*.55)*(1.+gr);
+    vec3 gb=g.rgb/g.a; float gm=max(gb.r,max(gb.g,gb.b)), ge=uEmG*smoothstep(.7,.95,gm)*smoothstep(.5,.72,(gm-min(gb.r,min(gb.g,gb.b)))/max(gm,.01)); l=mix(l,vec3(.9),ge); // 용암처럼 스스로 빛나는 바닥
     vec3 c=base*l*1.18;
     if(wet>.01){
       float rp=(ns(vec2(wx*.35,q.y*1.1-uNow*1.2))-.5)*(pud>.1?2.2:1.2);
@@ -205,7 +206,7 @@ export class Lit {
     this.pass(this.pScene, F.sc, { ...ST, uFx: 13, uBack: F.b0 }, u => {
       gl.uniform1f(u.uNow, o.now % 1000); gl.uniform1f(u.uCam, o.cam); gl.uniform1f(u.uGY, GROUND.GY); gl.uniform1f(u.uPB, GROUND.PB); gl.uniform1f(u.uHi, this.hi);
       gl.uniform1i(u.uN, L.length); gl.uniform4fv(u.uLp, lp); gl.uniform3fv(u.uLc, lc); gl.uniform3fv(u.uAmb, M.amb); gl.uniform3fv(u.uKey, M.key); gl.uniform3fv(u.uDir, M.dir); gl.uniform3fv(u.uRayC, M.rayC);
-      gl.uniform4fv(u.uFog, M.fog); gl.uniform4fv(u.uRay, M.ray); gl.uniform2fv(u.uWet, M.wet); gl.uniform2fv(u.uIce, ice); gl.uniform1f(u.uShK, M.shK); gl.uniform1f(u.uEm, M.em || 0);
+      gl.uniform4fv(u.uFog, M.fog); gl.uniform4fv(u.uRay, M.ray); gl.uniform2fv(u.uWet, M.wet); gl.uniform2fv(u.uIce, ice); gl.uniform1f(u.uShK, M.shK); gl.uniform1f(u.uEm, M.em || 0); gl.uniform1f(u.uEmG, M.emg || 0);
     });
     this.points(M.part, o, F.sc);
     this.pass(this.pBright, F.h0, { uT: F.sc }, u => { gl.uniform2f(u.uD, 1 / F.sc.w, 1 / F.sc.h); gl.uniform1f(u.uHi, this.hi); });
